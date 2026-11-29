@@ -65,9 +65,9 @@ export default function AboutTab({ onOpenMessenger }) {
               <li className="fb-intro-item">
                 <BriefcaseIcon size={18} />
                 <div>
-                  <strong>Project Lead / Software Engineer — SEED-TRACK</strong>
+                  <strong>Project Lead / Software Engineer: SEED-TRACK</strong>
                   <div style={{ color: 'var(--fb-text-secondary)', fontSize: '14px', marginTop: '2px' }}>
-                    PhilRice Genebank · 2026 — Present
+                    PhilRice Genebank · 2026 - Present
                   </div>
                   <p style={{ margin: '6px 0 0', fontSize: '14.5px' }}>
                     Leading requirements gathering, architecture, sprint priorities, team coordination, and implementation of a centralized seed inventory and traceability platform.

@@ -20,7 +20,7 @@ const featuredSkills = [
   'Vercel',
 ]
 
-export default function ProfileSidebar({ onSeeAllSkills, onSeeAllPhotos, onSelectSkill }) {
+export default function ProfileSidebar({ onSeeAllSkills, onSeeAllPhotos, onSelectPhoto, onSelectSkill }) {
   return (
     <aside className="fb-left-col" aria-label="Profile intro, photos, and skills">
       <section className="fb-card">
@@ -81,12 +81,12 @@ export default function ProfileSidebar({ onSeeAllSkills, onSeeAllPhotos, onSelec
         </div>
 
         <div className="fb-photos-grid">
-          {photos.slice(0, 6).map((photo) => (
+          {photos.slice(0, 6).map((photo, index) => (
             <button
               key={photo.id}
               type="button"
               className="fb-photo-tile"
-              onClick={onSeeAllPhotos}
+              onClick={() => onSelectPhoto(index)}
               title={photo.label}
             >
               <img src={photo.src} alt={photo.alt} loading="lazy" />
