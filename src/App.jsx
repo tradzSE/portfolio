@@ -187,13 +187,6 @@ export default function App() {
       <TopBar
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val)
-          if (val && activeTab !== 'posts' && activeTab !== 'projects') {
-            setActiveTab('posts')
-          }
-        }}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onOpenMessenger={() => setMessengerOpen(true)}

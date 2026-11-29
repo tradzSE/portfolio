@@ -4,7 +4,6 @@ import {
   HomeIcon,
   MessageIcon,
   MoonIcon,
-  SearchIcon,
   SunIcon,
   UserIcon,
 } from './Icons'
@@ -19,8 +18,6 @@ const navItems = [
 export default function TopBar({
   activeTab,
   onTabChange,
-  searchQuery,
-  onSearchChange,
   theme,
   onToggleTheme,
   onOpenMessenger,
@@ -45,27 +42,6 @@ export default function TopBar({
             />
           </svg>
         </button>
-
-        <div className="fb-search-box">
-          <SearchIcon size={17} />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search projects..."
-            aria-label="Search projects or tech stack"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="fb-search-clear"
-              aria-label="Clear search"
-              onClick={() => onSearchChange('')}
-            >
-              ×
-            </button>
-          )}
-        </div>
       </div>
 
       <nav className="fb-topbar-center" aria-label="Primary navigation">
