@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { profile, skillGroups } from '../data'
-import { BriefcaseIcon, ClockIcon, DownloadIcon, GradCapIcon, LinkIcon, PinIcon } from './Icons'
+import { BriefcaseIcon, ClockIcon, DownloadIcon, GradCapIcon, LinkIcon, PinIcon, ShieldIcon } from './Icons'
 
 const sections = [
   { id: 'overview', label: 'Overview' },
@@ -53,6 +53,10 @@ export default function AboutTab({ onOpenMessenger }) {
               <li className="fb-intro-item">
                 <ClockIcon size={18} />
                 <span>{profile.availability}</span>
+              </li>
+              <li className="fb-intro-item">
+                <ShieldIcon size={18} />
+                <span>{profile.interest}</span>
               </li>
             </ul>
           </div>

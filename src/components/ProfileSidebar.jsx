@@ -6,6 +6,7 @@ import {
   GradCapIcon,
   LinkIcon,
   PinIcon,
+  ShieldIcon,
 } from './Icons'
 
 const featuredSkills = [
@@ -18,6 +19,9 @@ const featuredSkills = [
   'Supabase',
   'MySQL',
   'Vercel',
+  'Burp Suite',
+  'Wireshark',
+  'OWASP',
 ]
 
 export default function ProfileSidebar({ onSeeAllSkills, onSeeAllPhotos, onSelectPhoto, onSelectSkill }) {
@@ -46,6 +50,10 @@ export default function ProfileSidebar({ onSeeAllSkills, onSeeAllPhotos, onSelec
           <li className="fb-intro-item">
             <ClockIcon size={18} />
             <span>{profile.availability}</span>
+          </li>
+          <li className="fb-intro-item">
+            <ShieldIcon size={18} />
+            <span>{profile.interest}</span>
           </li>
           <li className="fb-intro-item">
             <LinkIcon size={18} />
