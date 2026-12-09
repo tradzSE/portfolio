@@ -20,7 +20,6 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [reactionCounts, setReactionCounts] = useState({})
-  const [commentsByProject, setCommentsByProject] = useState({})
 
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem(THEME_KEY)
@@ -49,39 +48,48 @@ export default function App() {
     if (!supabase) return
     let active = true
 
-    const loadSocialData = async () => {
-      const [{ data: reactionRows }, { data: commentRows }] = await Promise.all([
-        supabase.from('project_reactions').select('project_id, reaction_type, count'),
-        supabase
-          .from('project_comments')
-          .select('id, project_id, author_name, body, created_at')
-          .order('created_at', { ascending: true }),
-      ])
+    const loadReactions = async () => {
+      const { data: reactionRows } = await supabase
+        .from('project_reactions')
+        .select('project_id, reaction_type, count')
 
-      if (!active) return
+      if (!active || !reactionRows) return
 
-      if (reactionRows) {
-        const grouped = {}
-        for (const row of reactionRows) {
-          if (!grouped[row.project_id]) grouped[row.project_id] = {}
-          if (row.count > 0) grouped[row.project_id][row.reaction_type] = row.count
-        }
-        setReactionCounts(grouped)
+      const grouped = {}
+      for (const row of reactionRows) {
+        if (!grouped[row.project_id]) grouped[row.project_id] = {}
+        if (row.count > 0) grouped[row.project_id][row.reaction_type] = row.count
       }
-
-      if (commentRows) {
-        const groupedComments = {}
-        for (const row of commentRows) {
-          if (!groupedComments[row.project_id]) groupedComments[row.project_id] = []
-          groupedComments[row.project_id].push(row)
-        }
-        setCommentsByProject(groupedComments)
-      }
+      setReactionCounts(grouped)
     }
 
-    loadSocialData()
+    loadReactions()
+
+    const channel = supabase
+      .channel('project-reactions-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'project_reactions' },
+        (payload) => {
+          const row = payload.new || payload.old
+          if (!row?.project_id || !row?.reaction_type) return
+
+          setReactionCounts((prev) => {
+            const projectMap = { ...(prev[row.project_id] || {}) }
+            if (payload.eventType === 'DELETE' || !row.count || row.count <= 0) {
+              delete projectMap[row.reaction_type]
+            } else {
+              projectMap[row.reaction_type] = row.count
+            }
+            return { ...prev, [row.project_id]: projectMap }
+          })
+        }
+      )
+      .subscribe()
+
     return () => {
       active = false
+      supabase.removeChannel(channel)
     }
   }, [])
 
@@ -122,49 +130,6 @@ export default function App() {
       })
       if (error) {
         showToast('Could not sync reaction right now')
-      }
-    }
-  }
-
-  const handleAddComment = async (projectId, authorName, body) => {
-    const cleanBody = body.trim()
-    const cleanAuthor = (authorName || '').trim() || 'Visitor'
-    if (!cleanBody) return
-
-    const optimistic = {
-      id: `temp-${Date.now()}`,
-      project_id: projectId,
-      author_name: cleanAuthor,
-      body: cleanBody,
-      created_at: new Date().toISOString(),
-    }
-
-    setCommentsByProject((prev) => ({
-      ...prev,
-      [projectId]: [...(prev[projectId] || []), optimistic],
-    }))
-
-    if (supabase) {
-      const { data, error } = await supabase
-        .from('project_comments')
-        .insert({
-          project_id: projectId,
-          author_name: cleanAuthor,
-          body: cleanBody,
-        })
-        .select('id, project_id, author_name, body, created_at')
-        .single()
-
-      if (error) {
-        showToast('Could not save comment right now')
-        return
-      }
-
-      if (data) {
-        setCommentsByProject((prev) => ({
-          ...prev,
-          [projectId]: (prev[projectId] || []).map((c) => (c.id === optimistic.id ? data : c)),
-        }))
       }
     }
   }
@@ -354,9 +319,7 @@ export default function App() {
                       project={project}
                       reaction={reactions[project.id] || null}
                       reactionCounts={reactionCounts[project.id] || {}}
-                      comments={commentsByProject[project.id] || []}
                       onReact={handleReact}
-                      onAddComment={handleAddComment}
                       onShare={handleShare}
                       onTagClick={handleTagFilter}
                     />
@@ -389,9 +352,7 @@ export default function App() {
                   project={project}
                   reaction={reactions[project.id] || null}
                   reactionCounts={reactionCounts[project.id] || {}}
-                  comments={commentsByProject[project.id] || []}
                   onReact={handleReact}
-                  onAddComment={handleAddComment}
                   onShare={handleShare}
                   onTagClick={handleTagFilter}
                 />

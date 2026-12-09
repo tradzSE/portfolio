@@ -14,17 +14,13 @@ export default function ProjectPost({
   project,
   reaction,
   reactionCounts = {},
-  comments = [],
   onReact,
-  onAddComment,
   onShare,
   onTagClick,
   defaultCommentsOpen = false,
 }) {
   const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen)
   const [trayOpen, setTrayOpen] = useState(false)
-  const [authorName, setAuthorName] = useState('')
-  const [commentText, setCommentText] = useState('')
   const reactionWrapRef = useRef(null)
   const longPressTimerRef = useRef(null)
   const longPressTriggeredRef = useRef(false)
@@ -106,14 +102,6 @@ export default function ProjectPost({
   const pickReaction = (type) => {
     onReact(project.id, reaction === type ? null : type)
     setTrayOpen(false)
-  }
-
-  const handleCommentSubmit = (e) => {
-    e.preventDefault()
-    const trimmed = commentText.trim()
-    if (!trimmed) return
-    onAddComment(project.id, authorName, trimmed)
-    setCommentText('')
   }
 
   const MediaContent = (
@@ -260,7 +248,7 @@ export default function ProjectPost({
             className="fb-stat-link"
             onClick={() => setCommentsOpen((prev) => !prev)}
           >
-            {2 + comments.length} comments · {commentsOpen ? 'Hide' : 'Case study'}
+            {commentsOpen ? 'Hide case study' : 'View case study'}
           </button>
         </div>
       </div>
@@ -351,46 +339,6 @@ export default function ProjectPost({
               <p style={{ margin: 0 }}><strong>Outcome:</strong> {project.outcome}</p>
             </div>
           </div>
-
-          {comments.map((item) => (
-            <div className="fb-comment-row" key={item.id}>
-              <div className="fb-comment-avatar" aria-hidden="true">
-                {(item.author_name || 'V').slice(0, 2).toUpperCase()}
-              </div>
-              <div className="fb-comment-bubble">
-                <span className="fb-comment-author">{item.author_name || 'Visitor'}</span>
-                <p style={{ margin: 0 }}>{item.body}</p>
-              </div>
-            </div>
-          ))}
-
-          <form className="fb-comment-composer" onSubmit={handleCommentSubmit}>
-            <div className="fb-comment-avatar" aria-hidden="true">You</div>
-            <div className="fb-comment-inputs">
-              <input
-                type="text"
-                className="fb-comment-name-input"
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                placeholder="Name (optional)"
-                maxLength={40}
-                aria-label="Your name (optional)"
-              />
-              <div className="fb-comment-input-wrap">
-                <input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder={`Comment on ${project.name}...`}
-                  maxLength={500}
-                  aria-label={`Write a comment on ${project.name}`}
-                />
-                {commentText.trim() && (
-                  <button type="submit" className="fb-comment-send">Post</button>
-                )}
-              </div>
-            </div>
-          </form>
         </div>
       )}
     </article>

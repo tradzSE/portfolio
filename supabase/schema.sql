@@ -9,6 +9,7 @@ create table if not exists public.project_reactions (
 
 alter table public.project_reactions enable row level security;
 
+drop policy if exists "Anyone can read project reactions" on public.project_reactions;
 create policy "Anyone can read project reactions"
   on public.project_reactions for select
   to anon, authenticated
@@ -44,25 +45,9 @@ $$;
 
 grant execute on function public.toggle_project_reaction(text, text, text) to anon, authenticated;
 
-create table if not exists public.project_comments (
-  id uuid primary key default gen_random_uuid(),
-  project_id text not null,
-  author_name text not null default 'Visitor',
-  body text not null check (char_length(trim(body)) between 1 and 500),
-  created_at timestamptz not null default now()
-);
-
-create index if not exists project_comments_project_idx
-  on public.project_comments (project_id, created_at asc);
-
-alter table public.project_comments enable row level security;
-
-create policy "Anyone can read project comments"
-  on public.project_comments for select
-  to anon, authenticated
-  using (true);
-
-create policy "Anyone can post project comments"
-  on public.project_comments for insert
-  to anon, authenticated
-  with check (char_length(trim(body)) between 1 and 500);
+do $$
+begin
+  alter publication supabase_realtime add table public.project_reactions;
+exception
+  when duplicate_object then null;
+end $$;
