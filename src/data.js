@@ -25,6 +25,7 @@ export const profile = {
 }
 
 export const photos = [
+  { id: 'servicesure', src: '/projects/servicesure.jpg', alt: 'ServiceSure 3D Civil Service Exam classroom', label: 'ServiceSure' },
   { id: 'seed-track', src: '/projects/seedtrack.webp', alt: 'SEED-TRACK PhilRice Genebank platform', label: 'SEED-TRACK' },
   { id: 'draftix', src: '/projects/draftix.jpg', alt: 'Draftix.tech Valorant competitive toolkit', label: 'Draftix.tech' },
   { id: 'tappycard', src: '/projects/tappycard.jpg', alt: 'TappyCard NFC digital business card', label: 'TappyCard' },
@@ -36,6 +37,34 @@ export const photos = [
 ]
 
 export const projects = [
+  {
+    id: 'servicesure',
+    name: 'ServiceSure',
+    type: '3D Multiplayer Web Application',
+    year: '2026',
+    status: 'Live',
+    postVerb: 'built',
+    domain: 'GITHUB.COM/TRADZSE/SERVICESURE',
+    accent: '#1d4ed8',
+    image: '/projects/servicesure.jpg',
+    imageAlt: 'ServiceSure 3D Civil Service Exam classroom preview',
+    category: 'EdTech / 3D Multiplayer Simulation',
+    role: 'Creator / Full-stack & 3D Developer',
+    subtitle: 'Interactive 3D multiplayer Philippine Civil Service Exam (CSE) reviewer.',
+    description: 'A web-based Philippine Civil Service Exam practice platform set inside a live 3D 6-seat classroom. Examinees can practice solo or join real-time 6-seat rooms, read source-cited test booklets on a 3D desk, chat in real time, and watch their character walk to the proctor table on submission.',
+    challenge: 'Traditional exam reviewers are static question lists that lack the pacing, focus, and collaborative energy of an actual examination room.',
+    solution: 'ServiceSure pairs source-cited Professional and Subprofessional CSE practice (Study Mode and Timed Mock Mode) with a Three.js 3D classroom, 18 customizable characters, and Supabase Realtime 6-seat multiplayer rooms.',
+    responsibilities: [
+      'Built the 3D examination classroom and character turntable using Three.js, CSS3DRenderer, and GLTFLoader',
+      'Implemented 6-seat multiplayer rooms, 360-degree head-tracking, and room chat with Supabase Realtime',
+      'Structured Professional and Subprofessional CSE question banks with source citations and scoring',
+      'Added email/password authentication with RLS policies, auth-bound RPCs, and Vitest unit tests',
+    ],
+    outcome: 'Live open-source 3D multiplayer CSE reviewer supporting solo study, timed mock exams, progress history, and live 6-seat rooms.',
+    features: ['3D Examination Classroom', '6-Seat Live Multiplayer Rooms', '360° Head-Tracking & Room Chat', '18 Customizable 3D Characters', 'Study & Timed Mock Modes', 'Source-Cited CSE Questions', 'Saved Items & Progress History', 'Supabase Auth & RLS'],
+    stack: ['Next.js', 'React', 'TypeScript', 'Three.js', 'Supabase', 'Tailwind CSS', 'Vitest'],
+    url: 'https://github.com/tradzSE/ServiceSure',
+  },
   {
     id: 'seed-track',
     name: 'SEED-TRACK',
@@ -182,7 +211,7 @@ export const projects = [
 ]
 
 export const skillGroups = [
-  { id: 'frontend', label: 'Frontend', items: ['React', 'Next.js', 'TypeScript', 'Vite', 'HTML', 'CSS'] },
+  { id: 'frontend', label: 'Frontend', items: ['React', 'Next.js', 'TypeScript', 'Three.js', 'Tailwind CSS', 'Vite', 'HTML', 'CSS'] },
   { id: 'backend', label: 'Backend', items: ['Node.js', 'GraphQL', 'Python'] },
   { id: 'database', label: 'Database & Services', items: ['PostgreSQL', 'MySQL', 'Supabase', 'Firebase'] },
   { id: 'security', label: 'Cybersecurity', items: ['Burp Suite', 'Wireshark', 'OWASP'] },

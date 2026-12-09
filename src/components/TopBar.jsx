@@ -21,6 +21,14 @@ const navItems = [
 
 const initialNotifications = [
   {
+    id: 'servicesure',
+    title: 'Built ServiceSure: 3D Multiplayer Philippine Civil Service Exam Reviewer.',
+    time: 'Live · Next.js, Three.js & Supabase',
+    badgeColor: '#1d4ed8',
+    badgeType: 'launch',
+    unread: true,
+  },
+  {
     id: 'seed-track',
     title: 'Leading SEED-TRACK for PhilRice Genebank.',
     time: 'Current · In Progress',
