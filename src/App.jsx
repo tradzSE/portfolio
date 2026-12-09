@@ -1,334 +1,505 @@
-import { useEffect, useRef, useState } from 'react'
-import DesktopIcon from './components/DesktopIcon'
-import Dialog from './components/Dialog'
-import PixelIcon from './components/PixelIcon'
-import StartMenu from './components/StartMenu'
-import Taskbar from './components/Taskbar'
-import Home from './views/Home'
-import About from './views/About'
-import Projects from './views/Projects'
-import ProjectDetails from './views/ProjectDetails'
-import Skills from './views/Skills'
-import Contact from './views/Contact'
-import { getUiSoundEnabled, playKeyboardSound, playUiSound, primeUiAudio, setUiSoundEnabled } from './audio'
-import BootScreen from './components/BootScreen'
-import Minesweeper from './components/Minesweeper'
-import WordGame from './components/WordGame'
-import CurrentProjectNotepad from './components/CurrentProjectNotepad'
-import DontClickEasterEgg from './components/easter-eggs/DontClickEasterEgg'
+import { useEffect, useMemo, useState } from 'react'
+import { photos, profile, projects } from './data'
+import { supabase } from './lib/supabase'
+import TopBar from './components/TopBar'
+import ProfileHeader from './components/ProfileHeader'
+import ProfileSidebar from './components/ProfileSidebar'
+import ProjectPost from './components/ProjectPost'
+import AboutTab from './components/AboutTab'
+import ContactForm from './components/ContactForm'
+import { CloseIcon, DownloadIcon, LinkIcon, MessageIcon, PhotoIcon, RocketIcon } from './components/Icons'
 
-const desktopItems = [
-  ['My Portfolio', 'app', 'home'],
-  ['Recycle Bin', 'bin', 'recycle'],
-  ['Minesweeper', 'game', 'minesweeper'],
-  ['Word.exe', 'word', 'word-game'],
-  ['CURRENT_PROJECT.TXT', 'text', 'current-project'],
-  ['LOVE-LETTER-FOR-YOU.TXT.vbs', 'danger', 'dont-click'],
-]
-
-const views = { home: Home, about: About, projects: Projects, project: ProjectDetails, skills: Skills, contact: Contact }
+const REACTIONS_KEY = 'ranier-fb-reactions'
+const THEME_KEY = 'ranier-fb-theme'
 
 export default function App() {
-  const [booted, setBooted] = useState(() => localStorage.getItem('ranier-os-boot-complete-v1') === 'true')
-  const [section, setSection] = useState('home')
-  const [selectedProjectId, setSelectedProjectId] = useState('draftix')
-  const [windowOpen, setWindowOpen] = useState(() => localStorage.getItem('ranier-os-welcome-letter-shown-v1') === 'true')
-  const [minimized, setMinimized] = useState(false)
-  const [maximized, setMaximized] = useState(false)
-  const [startOpen, setStartOpen] = useState(false)
-  const [selectedIcon, setSelectedIcon] = useState(null)
-  const [dialog, setDialog] = useState(null)
-  const [status, setStatus] = useState('Ready')
-  const [position, setPosition] = useState({ x: 0, y: 0 })
-  const [soundEnabled, setSoundEnabled] = useState(getUiSoundEnabled)
-  const [welcomeOpen, setWelcomeOpen] = useState(false)
-  const [minesweeperOpen, setMinesweeperOpen] = useState(false)
-  const [minesweeperMinimized, setMinesweeperMinimized] = useState(false)
-  const [minesweeperMaximized, setMinesweeperMaximized] = useState(false)
-  const [wordGameOpen, setWordGameOpen] = useState(false)
-  const [wordGameMinimized, setWordGameMinimized] = useState(false)
-  const [wordGameMaximized, setWordGameMaximized] = useState(false)
-  const [notepadOpen, setNotepadOpen] = useState(false)
-  const [notepadMinimized, setNotepadMinimized] = useState(false)
-  const [notepadMaximized, setNotepadMaximized] = useState(false)
-  const [easterEggOpen, setEasterEggOpen] = useState(false)
-  const [easterEggCompleted, setEasterEggCompleted] = useState(() => sessionStorage.getItem('ranier-os-curiosity-achievement') === 'unlocked')
-  const [shutdownPhase, setShutdownPhase] = useState(null)
-  const drag = useRef(null)
-  const View = views[section] || Home
+  const [activeTab, setActiveTab] = useState('posts')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [messengerOpen, setMessengerOpen] = useState(false)
+  const [toast, setToast] = useState('')
+  const [copiedEmail, setCopiedEmail] = useState(false)
+  const [reactionCounts, setReactionCounts] = useState({})
+  const [commentsByProject, setCommentsByProject] = useState({})
 
-  const navigate = (target) => {
-    setStartOpen(false)
-    if (target === 'resume') {
-      window.open('/resume.pdf', '_blank', 'noopener,noreferrer')
-      return
-    }
-    if (target === 'recycle') return setDialog('recycle')
-    if (target === 'minesweeper') {
-      setMinesweeperOpen(true)
-      setMinesweeperMinimized(false)
-      return
-    }
-    if (target === 'word-game') {
-      setWordGameOpen(true)
-      setWordGameMinimized(false)
-      return
-    }
-    if (target === 'current-project') {
-      setNotepadOpen(true)
-      setNotepadMinimized(false)
-      setStatus('CURRENT_PROJECT.TXT - Notepad')
-      return
-    }
-    if (target === 'dont-click') {
-      setEasterEggOpen(true)
-      return
-    }
-    setSection(target)
-    setWindowOpen(true)
-    setMinimized(false)
-    setStatus(`Opened /${target}`)
-  }
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
 
-  const toggleSound = () => {
-    const nextValue = !soundEnabled
-    setSoundEnabled(nextValue)
-    setUiSoundEnabled(nextValue)
-  }
-
-  const restoreAfterFailedShutdown = () => {
-    setShutdownPhase(null)
-    setStatus('Shutdown cancelled: socket initialization failed')
-    window.requestAnimationFrame(() => {
-      primeUiAudio()
-      playUiSound('open')
-    })
-  }
+  const [reactions, setReactions] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(REACTIONS_KEY) || '{}')
+    } catch {
+      return {}
+    }
+  })
 
   useEffect(() => {
-    const move = (event) => {
-      if (!drag.current || maximized || window.innerWidth < 768) return
-      setPosition({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y })
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
+
+  useEffect(() => {
+    localStorage.setItem(REACTIONS_KEY, JSON.stringify(reactions))
+  }, [reactions])
+
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+
+    const loadSocialData = async () => {
+      const [{ data: reactionRows }, { data: commentRows }] = await Promise.all([
+        supabase.from('project_reactions').select('project_id, reaction_type, count'),
+        supabase
+          .from('project_comments')
+          .select('id, project_id, author_name, body, created_at')
+          .order('created_at', { ascending: true }),
+      ])
+
+      if (!active) return
+
+      if (reactionRows) {
+        const grouped = {}
+        for (const row of reactionRows) {
+          if (!grouped[row.project_id]) grouped[row.project_id] = {}
+          if (row.count > 0) grouped[row.project_id][row.reaction_type] = row.count
+        }
+        setReactionCounts(grouped)
+      }
+
+      if (commentRows) {
+        const groupedComments = {}
+        for (const row of commentRows) {
+          if (!groupedComments[row.project_id]) groupedComments[row.project_id] = []
+          groupedComments[row.project_id].push(row)
+        }
+        setCommentsByProject(groupedComments)
+      }
     }
-    const up = () => { drag.current = null }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
+
+    loadSocialData()
     return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-  }, [maximized])
-
-  useEffect(() => {
-    if (!booted || localStorage.getItem('ranier-os-welcome-letter-shown-v1')) return
-    const timer = setTimeout(() => {
-      setWelcomeOpen(true)
-      localStorage.setItem('ranier-os-welcome-letter-shown-v1', 'true')
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [booted])
-
-  useEffect(() => {
-    const playMouseDown = () => playUiSound('mouse-down')
-    const playMouseUp = () => playUiSound('mouse-up')
-    const playKeyDown = (event) => { if (!event.repeat) playKeyboardSound() }
-    window.addEventListener('pointerdown', playMouseDown, true)
-    window.addEventListener('pointerup', playMouseUp, true)
-    window.addEventListener('keydown', playKeyDown, true)
-    return () => {
-      window.removeEventListener('pointerdown', playMouseDown, true)
-      window.removeEventListener('pointerup', playMouseUp, true)
-      window.removeEventListener('keydown', playKeyDown, true)
+      active = false
     }
   }, [])
 
-  useEffect(() => {
-    if (shutdownPhase !== 'shutting-down') return undefined
-    const timer = window.setTimeout(() => setShutdownPhase('failed'), 2400)
-    return () => window.clearTimeout(timer)
-  }, [shutdownPhase])
+  const showToast = (msg) => {
+    setToast(msg)
+    window.clearTimeout(window.__fbToastTimer)
+    window.__fbToastTimer = window.setTimeout(() => setToast(''), 2400)
+  }
 
-  if (!booted) return <BootScreen onComplete={() => {
-    localStorage.setItem('ranier-os-boot-complete-v1', 'true')
-    setBooted(true)
-  }} />
+  const handleReact = async (projectId, nextType) => {
+    const prevType = reactions[projectId] || null
+    if (prevType === nextType) return
+
+    setReactions((prev) => {
+      const next = { ...prev }
+      if (nextType) next[projectId] = nextType
+      else delete next[projectId]
+      return next
+    })
+
+    setReactionCounts((prev) => {
+      const projectMap = { ...(prev[projectId] || {}) }
+      if (prevType && projectMap[prevType]) {
+        projectMap[prevType] = Math.max(0, projectMap[prevType] - 1)
+        if (projectMap[prevType] === 0) delete projectMap[prevType]
+      }
+      if (nextType) {
+        projectMap[nextType] = (projectMap[nextType] || 0) + 1
+      }
+      return { ...prev, [projectId]: projectMap }
+    })
+
+    if (supabase) {
+      const { error } = await supabase.rpc('toggle_project_reaction', {
+        p_project_id: projectId,
+        p_prev_reaction: prevType,
+        p_next_reaction: nextType,
+      })
+      if (error) {
+        showToast('Could not sync reaction right now')
+      }
+    }
+  }
+
+  const handleAddComment = async (projectId, authorName, body) => {
+    const cleanBody = body.trim()
+    const cleanAuthor = (authorName || '').trim() || 'Visitor'
+    if (!cleanBody) return
+
+    const optimistic = {
+      id: `temp-${Date.now()}`,
+      project_id: projectId,
+      author_name: cleanAuthor,
+      body: cleanBody,
+      created_at: new Date().toISOString(),
+    }
+
+    setCommentsByProject((prev) => ({
+      ...prev,
+      [projectId]: [...(prev[projectId] || []), optimistic],
+    }))
+
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('project_comments')
+        .insert({
+          project_id: projectId,
+          author_name: cleanAuthor,
+          body: cleanBody,
+        })
+        .select('id, project_id, author_name, body, created_at')
+        .single()
+
+      if (error) {
+        showToast('Could not save comment right now')
+        return
+      }
+
+      if (data) {
+        setCommentsByProject((prev) => ({
+          ...prev,
+          [projectId]: (prev[projectId] || []).map((c) => (c.id === optimistic.id ? data : c)),
+        }))
+      }
+    }
+  }
+
+  const handleShare = async (project) => {
+    const shareUrl = project.url || `${window.location.origin}/#project-${project.id}`
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      showToast(`Copied link for ${project.name}`)
+    } catch {
+      showToast(shareUrl)
+    }
+  }
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email)
+      setCopiedEmail(true)
+      setTimeout(() => setCopiedEmail(false), 1800)
+    } catch {
+      showToast(profile.email)
+    }
+  }
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return projects.filter((project) => {
+      if (statusFilter === 'live' && project.status !== 'Live') return false
+      if (statusFilter === 'progress' && project.status !== 'In Progress') return false
+      if (!q) return true
+      const haystack = [
+        project.name,
+        project.subtitle,
+        project.description,
+        project.category,
+        project.role,
+        ...project.stack,
+        ...project.features,
+      ]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(q)
+    })
+  }, [searchQuery, statusFilter])
+
+  const handleTagFilter = (tag) => {
+    setSearchQuery(tag)
+    if (activeTab !== 'posts' && activeTab !== 'projects') {
+      setActiveTab('posts')
+    }
+  }
 
   return (
-    <main className="desktop" onClick={(event) => event.target === event.currentTarget && (setSelectedIcon(null), setStartOpen(false))}>
-      <div className="desktop-brand" aria-hidden="true"><strong>RANIER.OS</strong><span>PORTFOLIO EDITION 2026</span></div>
-      <div className="desktop-icons">
-        {desktopItems.map(([label, type, target]) => {
-          const displayLabel = label
-          return <DesktopIcon key={target} label={displayLabel} type={type} selected={selectedIcon === displayLabel} onSelect={() => setSelectedIcon(displayLabel)} onOpen={() => navigate(target)} openOnTouch onMouseEnter={target === 'current-project' ? () => setStatus('See what Ranier is currently building') : undefined} onMouseLeave={target === 'current-project' ? () => setStatus(notepadOpen && !notepadMinimized ? 'CURRENT_PROJECT.TXT - Notepad' : 'Ready') : undefined} />
-        })}
-      </div>
-
-      {windowOpen && !minimized && (
-        <section className={`app-window ${maximized ? 'maximized' : ''}`} style={maximized ? undefined : { transform: `translate(${position.x}px, ${position.y}px)` }} aria-label="Ranier portfolio application">
-          <header className="titlebar" onPointerDown={(event) => { if (!maximized && !event.target.closest('button')) drag.current = { x: event.clientX - position.x, y: event.clientY - position.y } }} onDoubleClick={() => setMaximized((value) => !value)}>
-            <span className="title"><PixelIcon type="app" small /> RANIER.OS - PORTFOLIO</span>
-            <span className="window-controls">
-              <button data-sound="close" aria-label="Minimize" onClick={() => setMinimized(true)}>_</button>
-              <button aria-label={maximized ? 'Restore' : 'Maximize'} onClick={() => setMaximized((value) => !value)}>{maximized ? '◱' : '□'}</button>
-              <button data-sound="close" aria-label="Close" onClick={() => setWindowOpen(false)}>×</button>
-            </span>
-          </header>
-          <nav className="menu-bar" aria-label="Application menu">
-            <button onClick={() => navigate('home')}><u>F</u>ile</button>
-            <button onClick={() => setMaximized((value) => !value)}><u>V</u>iew</button>
-            <button onClick={() => navigate('projects')}><u>P</u>rojects</button>
-            <button onClick={() => setDialog('about-os')}><u>H</u>elp</button>
-          </nav>
-          <div className="app-layout">
-            <aside className="sidebar">
-              <div className="sidebar-brand"><strong>RANIER<br />TERALDICO</strong><span>SOFTWARE ENGINEER</span></div>
-              <nav aria-label="Portfolio sections">
-                {['home', 'about', 'projects', 'skills', 'contact'].map((item) => <button key={item} className={section === item || (section === 'project' && item === 'projects') ? 'active' : ''} onMouseEnter={() => setStatus(`Opening /${item}...`)} onMouseLeave={() => setStatus('Ready')} onClick={() => navigate(item)}>{item.toUpperCase()}</button>)}
-              </nav>
-              <div className="sidebar-links"><a href="https://github.com/tradzSE" target="_blank" rel="noreferrer" onMouseEnter={() => setStatus('Opening github.com/tradzSE...')}>GITHUB ↗</a><button onClick={() => navigate('resume')}>RESUME.PDF</button></div>
-            </aside>
-            <div className="content-area"><View navigate={navigate} setStatus={setStatus} selectedProjectId={selectedProjectId} onProjectSelect={setSelectedProjectId} /></div>
-          </div>
-          <footer className="statusbar"><span>{status}</span><span>RANIER.OS / ONLINE</span></footer>
-        </section>
-      )}
-
-      {startOpen && <StartMenu onNavigate={navigate} onShutdown={() => { setStartOpen(false); setShutdownPhase('confirm') }} />}
-      <Taskbar
-        startOpen={startOpen}
-        onStart={() => setStartOpen((value) => !value)}
-        windowOpen={windowOpen}
-        minimized={minimized}
-        onWindowClick={() => { if (!windowOpen) setWindowOpen(true); setMinimized((value) => !value) }}
-        minesweeperOpen={minesweeperOpen}
-        minesweeperMinimized={minesweeperMinimized}
-        onMinesweeperClick={() => setMinesweeperMinimized((value) => !value)}
-        wordGameOpen={wordGameOpen}
-        wordGameMinimized={wordGameMinimized}
-        onWordGameClick={() => setWordGameMinimized((value) => !value)}
-        notepadOpen={notepadOpen}
-        notepadMinimized={notepadMinimized}
-        onNotepadClick={() => { setNotepadMinimized((value) => !value); setStatus('CURRENT_PROJECT.TXT - Notepad') }}
-        soundEnabled={soundEnabled}
-        onSoundToggle={toggleSound}
+    <div className="fb-page">
+      <TopBar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val)
+          if (val && activeTab !== 'posts' && activeTab !== 'projects') {
+            setActiveTab('posts')
+          }
+        }}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onOpenMessenger={() => setMessengerOpen(true)}
       />
 
-      {welcomeOpen && <Dialog title="Please read carefully" className="welcome-dialog" actionLabel="START EXPLORING" onClose={() => setWelcomeOpen(false)}>
-        <div className="welcome-document">
-          <h2>WELCOME TO RANIER.OS</h2>
-          <p className="welcome-rule">====================</p>
-          <p>Hi, I'm Ranier.</p>
-          <p>This desktop is my portfolio.</p>
-          <p>You can explore it like an old computer:</p>
-          <ul>
-            <li>Open Projects to see what I've built.</li>
-            <li>Open CURRENT_PROJECT.TXT to see what I'm working on.</li>
-            <li>Open My Portfolio to explore my skills.</li>
-            <li>Open Resume.pdf for my resume.</li>
-            <li>Use the Start menu to discover other programs.</li>
-          </ul>
-          <p>Some things may be hidden.</p>
-          <p>Have fun exploring.</p>
-          <p>- Ranier</p>
-        </div>
-      </Dialog>}
+      <ProfileHeader
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onOpenMessenger={() => setMessengerOpen(true)}
+      />
 
-      {shutdownPhase === 'confirm' && <Dialog title="Shut Down RANIER.OS" showActions={false} onClose={() => setShutdownPhase(null)}>
-        <div className="shutdown-confirmation">
-          <img src="/icons/ehres_EHTRAY.ICON.SHUTDOWN.ico" alt="" />
-          <div><p className="dialog-lead">Shut down RANIER.OS?</p><p>Any open programs will be closed before the system powers off.</p></div>
+      <main className="fb-main">
+        <div className="fb-tab-panel" key={activeTab}>
+          {activeTab === 'posts' && (
+            <div className="fb-timeline-grid">
+              <ProfileSidebar
+                onSeeAllSkills={() => setActiveTab('about')}
+                onSeeAllPhotos={() => setActiveTab('photos')}
+                onSelectSkill={handleTagFilter}
+              />
+
+              <section className="fb-feed-col" aria-label="Project posts feed">
+                <div className="fb-card">
+                  <div className="fb-composer-top">
+                    <img className="fb-composer-avatar" src={profile.avatar} alt="" />
+                    <button
+                      type="button"
+                      className="fb-composer-pill"
+                      onClick={() => setMessengerOpen(true)}
+                    >
+                      Write a message to Ranier...
+                    </button>
+                  </div>
+
+                  <div className="fb-composer-actions">
+                    <button
+                      type="button"
+                      className="fb-composer-action"
+                      onClick={() => setStatusFilter('live')}
+                    >
+                      <span style={{ color: '#f3425f', display: 'inline-flex' }}><RocketIcon size={18} /></span>
+                      <span>Live ({projects.filter((p) => p.status === 'Live').length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="fb-composer-action"
+                      onClick={() => setActiveTab('photos')}
+                    >
+                      <span style={{ color: '#45bd62', display: 'inline-flex' }}><PhotoIcon size={18} /></span>
+                      <span>Project Photos</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="fb-composer-action"
+                      onClick={() => setMessengerOpen(true)}
+                    >
+                      <span style={{ color: '#0866ff', display: 'inline-flex' }}><MessageIcon size={18} /></span>
+                      <span>Hire / Collaborate</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="fb-card" style={{ padding: '12px 16px' }}>
+                  <div className="fb-filter-row" style={{ paddingTop: 0 }}>
+                    <h2 className="fb-card-title" style={{ fontSize: '18px' }}>Posts</h2>
+                    <div className="fb-filter-pills" role="group" aria-label="Filter posts by status">
+                      <button
+                        type="button"
+                        className={`fb-filter-chip ${statusFilter === 'all' ? 'is-active' : ''}`}
+                        onClick={() => setStatusFilter('all')}
+                      >
+                        All ({projects.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`fb-filter-chip ${statusFilter === 'live' ? 'is-active' : ''}`}
+                        onClick={() => setStatusFilter('live')}
+                      >
+                        Live ({projects.filter((p) => p.status === 'Live').length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`fb-filter-chip ${statusFilter === 'progress' ? 'is-active' : ''}`}
+                        onClick={() => setStatusFilter('progress')}
+                      >
+                        In Progress ({projects.filter((p) => p.status === 'In Progress').length})
+                      </button>
+                    </div>
+                  </div>
+                  {searchQuery && (
+                    <div style={{ marginTop: '8px' }}>
+                      <button
+                        type="button"
+                        className="fb-card-link"
+                        onClick={() => setSearchQuery('')}
+                      >
+                        Clear filter: &ldquo;{searchQuery}&rdquo; ×
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {filteredProjects.length === 0 ? (
+                  <div className="fb-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
+                    <p style={{ margin: '0 0 12px', color: 'var(--fb-text-secondary)' }}>
+                      No project posts match &ldquo;{searchQuery}&rdquo;.
+                    </p>
+                    <button
+                      type="button"
+                      className="fb-btn fb-btn-secondary"
+                      onClick={() => {
+                        setSearchQuery('')
+                        setStatusFilter('all')
+                      }}
+                    >
+                      Reset filters
+                    </button>
+                  </div>
+                ) : (
+                  filteredProjects.map((project) => (
+                    <ProjectPost
+                      key={project.id}
+                      project={project}
+                      reaction={reactions[project.id] || null}
+                      reactionCounts={reactionCounts[project.id] || {}}
+                      comments={commentsByProject[project.id] || []}
+                      onReact={handleReact}
+                      onAddComment={handleAddComment}
+                      onShare={handleShare}
+                      onTagClick={handleTagFilter}
+                    />
+                  ))
+                )}
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'about' && (
+            <AboutTab onOpenMessenger={() => setMessengerOpen(true)} />
+          )}
+
+          {activeTab === 'projects' && (
+            <section className="fb-feed-col" style={{ maxWidth: '720px', margin: '0 auto' }} aria-label="All projects">
+              <div className="fb-card">
+                <div className="fb-card-header" style={{ marginBottom: 0 }}>
+                  <h2 className="fb-card-title">All Projects ({filteredProjects.length})</h2>
+                  {searchQuery && (
+                    <button type="button" className="fb-card-link" onClick={() => setSearchQuery('')}>
+                      Clear &ldquo;{searchQuery}&rdquo; ×
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredProjects.map((project) => (
+                <ProjectPost
+                  key={project.id}
+                  project={project}
+                  reaction={reactions[project.id] || null}
+                  reactionCounts={reactionCounts[project.id] || {}}
+                  comments={commentsByProject[project.id] || []}
+                  onReact={handleReact}
+                  onAddComment={handleAddComment}
+                  onShare={handleShare}
+                  onTagClick={handleTagFilter}
+                />
+              ))}
+            </section>
+          )}
+
+          {activeTab === 'photos' && (
+            <section className="fb-card" aria-label="Project photos">
+              <div className="fb-card-header">
+                <h2 className="fb-card-title">Photos ({photos.length})</h2>
+                <button type="button" className="fb-card-link" onClick={() => setActiveTab('posts')}>
+                  Back to Posts
+                </button>
+              </div>
+              <div className="fb-photos-page-grid">
+                {photos.map((photo) => (
+                  <div className="fb-photos-page-card" key={photo.id}>
+                    <img src={photo.src} alt={photo.alt} loading="lazy" />
+                    <div className="fb-photos-page-label">{photo.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'contact' && (
+            <section className="fb-contact-grid" aria-label="Contact Ranier">
+              <div className="fb-card">
+                <div className="fb-card-header">
+                  <h2 className="fb-card-title">Send a message</h2>
+                </div>
+                <ContactForm idPrefix="tab-contact" />
+              </div>
+
+              <div className="fb-card">
+                <div className="fb-card-header">
+                  <h2 className="fb-card-title">Direct Contact</h2>
+                </div>
+                <p style={{ margin: '0 0 12px', fontSize: '15px' }}>{profile.email}</p>
+                <button
+                  type="button"
+                  className="fb-btn fb-btn-secondary"
+                  style={{ width: '100%', marginBottom: '18px' }}
+                  onClick={handleCopyEmail}
+                >
+                  {copiedEmail ? 'Email copied!' : 'Copy email address'}
+                </button>
+
+                <ul className="fb-intro-list">
+                  <li className="fb-intro-item">
+                    <LinkIcon size={18} />
+                    <a href={profile.github} target="_blank" rel="noreferrer">{profile.githubLabel}</a>
+                  </li>
+                  <li className="fb-intro-item">
+                    <LinkIcon size={18} />
+                    <a href={profile.linkedin} target="_blank" rel="noreferrer">{profile.linkedinLabel}</a>
+                  </li>
+                </ul>
+
+                <a
+                  className="fb-btn fb-btn-secondary"
+                  style={{ width: '100%', marginTop: '16px' }}
+                  href={profile.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <DownloadIcon size={16} />
+                  <span>Download Resume (PDF)</span>
+                </a>
+              </div>
+            </section>
+          )}
         </div>
-        <div className="shutdown-confirm-actions">
-          <button type="button" className="retro-button" onClick={() => setShutdownPhase(null)}>Cancel</button>
-          <button type="button" className="retro-button" onClick={() => setShutdownPhase('shutting-down')}>Shut Down</button>
-        </div>
-      </Dialog>}
-      {(shutdownPhase === 'shutting-down' || shutdownPhase === 'failed') && <section className="shutdown-screen" aria-live="assertive">
-        {shutdownPhase === 'shutting-down' ? (
-          <div className="shutdown-progress"><img src="/icons/tab-image.ico" alt="" /><p>RANIER.OS is shutting down...</p><span>Closing network services</span><i aria-hidden="true" /></div>
-        ) : (
-          <section className="shutdown-error" role="alertdialog" aria-modal="true" aria-labelledby="shutdown-error-title">
-            <header id="shutdown-error-title">RANIER.OS - System Error</header>
-            <div><span aria-hidden="true">×</span><p><strong>Socket initialization failed.</strong><br />The network service did not respond.<br /><br />Shutdown has been cancelled.</p></div>
-            <footer><button type="button" className="retro-button" autoFocus onClick={restoreAfterFailedShutdown}>Return to Desktop</button></footer>
-          </section>
-        )}
-      </section>}
-      {dialog === 'about-os' && <Dialog title="About RANIER.OS" onClose={() => setDialog(null)}>
-        <div className="about-os">
-          <div className="about-os-product">
-            <img src="/icons/tab-image.ico" alt="RANIER.OS icon" />
-            <div><strong>RANIER.OS</strong><span>Portfolio Edition</span><span>Version 1.0</span></div>
+      </main>
+
+      {messengerOpen && (
+        <aside className="fb-messenger-drawer" aria-label="Message Ranier">
+          <div className="fb-messenger-head">
+            <div className="fb-messenger-user">
+              <img className="fb-mini-avatar" src={profile.avatar} alt="" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '14.5px', lineHeight: 1.2 }}>{profile.name}</div>
+                <div style={{ fontSize: '12px', color: 'var(--fb-green)' }}>Open to work</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="fb-post-menu-btn"
+              aria-label="Close message drawer"
+              onClick={() => setMessengerOpen(false)}
+            >
+              <CloseIcon size={18} />
+            </button>
           </div>
-          <div className="about-os-owner"><strong>Ranier Teraldico</strong><span>Software Engineer</span></div>
-          <p>© 2026 Ranier Teraldico</p>
+
+          <div className="fb-messenger-body">
+            <ContactForm compact idPrefix="drawer-contact" />
+          </div>
+        </aside>
+      )}
+
+      {toast && (
+        <div className="fb-toast" role="status" aria-live="polite">
+          {toast}
         </div>
-      </Dialog>}
-      {dialog === 'recycle' && <Dialog title="RECYCLE BIN" onClose={() => setDialog(null)}>
-        <p><strong>{easterEggCompleted ? '4 items' : '3 items'}</strong></p>
-        <div className="bin-list" role="list">
-          <button type="button" role="listitem"><img src="/icons/application.png" alt="" />bad-design.exe</button>
-          <button type="button" role="listitem"><img src="/icons/application.png" alt="" />unused-code.js</button>
-          <button type="button" role="listitem" onDoubleClick={() => setDialog('zip-error')} onClick={() => setStatus('Double-click to open final_final_v2_REAL.zip')}><img src="/icons/folder.png" alt="" />final_final_v2_REAL.zip</button>
-          {easterEggCompleted && <button type="button" role="listitem" onDoubleClick={() => setDialog('virus-joke')} onClick={() => setStatus('Double-click to open totally_not_a_virus.exe')}><img src="/icons/application.png" alt="" />totally_not_a_virus.exe</button>}
-        </div>
-      </Dialog>}
-      {dialog === 'zip-error' && <Dialog title="Error" onClose={() => setDialog(null)}><p className="zip-error-message">Nobody knows which final<br />version is actually final.</p></Dialog>}
-      {dialog === 'virus-joke' && <Dialog title="Nice try" onClose={() => setDialog(null)}><p className="zip-error-message">Nice try.<br />We're not doing this again.</p></Dialog>}
-      {minesweeperOpen && (
-        <Dialog
-          title="Minesweeper"
-          className="minesweeper-dialog"
-          showActions={false}
-          hidden={minesweeperMinimized}
-          maximized={minesweeperMaximized}
-          onMinimize={() => setMinesweeperMinimized(true)}
-          onMaximize={() => setMinesweeperMaximized((value) => !value)}
-          onClose={() => { setMinesweeperOpen(false); setMinesweeperMaximized(false) }}
-        >
-          <Minesweeper />
-        </Dialog>
       )}
-      {wordGameOpen && (
-        <Dialog
-          title="Word.exe"
-          className="word-game-dialog"
-          showActions={false}
-          hidden={wordGameMinimized}
-          maximized={wordGameMaximized}
-          onMinimize={() => setWordGameMinimized(true)}
-          onMaximize={() => setWordGameMaximized((value) => !value)}
-          onClose={() => { setWordGameOpen(false); setWordGameMaximized(false) }}
-        >
-          <WordGame active={!wordGameMinimized && !easterEggOpen} />
-        </Dialog>
-      )}
-      {notepadOpen && (
-        <Dialog
-          title="CURRENT_PROJECT.TXT - Notepad"
-          className="notepad-dialog"
-          showActions={false}
-          hidden={notepadMinimized}
-          maximized={notepadMaximized}
-          draggable
-          onMinimize={() => { setNotepadMinimized(true); setStatus('Ready') }}
-          onMaximize={() => setNotepadMaximized((value) => !value)}
-          onClose={() => { setNotepadOpen(false); setNotepadMaximized(false); setStatus('Ready') }}
-        >
-          <CurrentProjectNotepad onExit={() => { setNotepadOpen(false); setNotepadMaximized(false); setStatus('Ready') }} />
-        </Dialog>
-      )}
-      {easterEggOpen && (
-        <DontClickEasterEgg
-          completed={easterEggCompleted}
-          onClose={() => setEasterEggOpen(false)}
-          onComplete={() => {
-            sessionStorage.setItem('ranier-os-curiosity-achievement', 'unlocked')
-            setEasterEggCompleted(true)
-            setEasterEggOpen(false)
-          }}
-        />
-      )}
-    </main>
+    </div>
   )
 }
