@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { photos, profile, projects } from './data'
 import { supabase } from './lib/supabase'
 import TopBar from './components/TopBar'
@@ -7,7 +7,16 @@ import ProfileSidebar from './components/ProfileSidebar'
 import ProjectPost from './components/ProjectPost'
 import AboutTab from './components/AboutTab'
 import ContactForm from './components/ContactForm'
-import { CloseIcon, DownloadIcon, LinkIcon, MessageIcon, PhotoIcon, RocketIcon } from './components/Icons'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DownloadIcon,
+  LinkIcon,
+  MessageIcon,
+  PhotoIcon,
+  RocketIcon,
+} from './components/Icons'
 
 const REACTIONS_KEY = 'ranier-fb-reactions'
 const THEME_KEY = 'ranier-fb-theme'
@@ -20,6 +29,10 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [reactionCounts, setReactionCounts] = useState({})
+  const [reactionsLoading, setReactionsLoading] = useState(() => Boolean(supabase))
+  const [lightboxIndex, setLightboxIndex] = useState(null)
+  const [highlightedProjectId, setHighlightedProjectId] = useState(null)
+  const swipeStartXRef = useRef(null)
 
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem(THEME_KEY)
@@ -38,6 +51,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem(THEME_KEY, theme)
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#242526' : '#ffffff')
+    }
   }, [theme])
 
   useEffect(() => {
@@ -49,18 +66,22 @@ export default function App() {
     let active = true
 
     const loadReactions = async () => {
-      const { data: reactionRows } = await supabase
-        .from('project_reactions')
-        .select('project_id, reaction_type, count')
+      try {
+        const { data: reactionRows } = await supabase
+          .from('project_reactions')
+          .select('project_id, reaction_type, count')
 
-      if (!active || !reactionRows) return
+        if (!active || !reactionRows) return
 
-      const grouped = {}
-      for (const row of reactionRows) {
-        if (!grouped[row.project_id]) grouped[row.project_id] = {}
-        if (row.count > 0) grouped[row.project_id][row.reaction_type] = row.count
+        const grouped = {}
+        for (const row of reactionRows) {
+          if (!grouped[row.project_id]) grouped[row.project_id] = {}
+          if (row.count > 0) grouped[row.project_id][row.reaction_type] = row.count
+        }
+        setReactionCounts(grouped)
+      } finally {
+        if (active) setReactionsLoading(false)
       }
-      setReactionCounts(grouped)
     }
 
     loadReactions()
@@ -175,36 +196,82 @@ export default function App() {
     })
   }, [searchQuery, statusFilter])
 
+  const switchTab = (tab) => {
+    setActiveTab(tab)
+    if (window.scrollY > 260) {
+      const mainEl = document.getElementById('fb-main-content')
+      if (mainEl) {
+        mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
+  }
+
   const handleTagFilter = (tag) => {
     setSearchQuery(tag)
     if (activeTab !== 'posts' && activeTab !== 'projects') {
-      setActiveTab('posts')
+      switchTab('posts')
     }
   }
+
+  const handleJumpToProject = (projectId) => {
+    setActiveTab('posts')
+    setStatusFilter('all')
+    setSearchQuery('')
+    setHighlightedProjectId(projectId)
+    window.setTimeout(() => {
+      const el = document.getElementById(`project-${projectId}`)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+    }, 60)
+    window.setTimeout(() => {
+      setHighlightedProjectId((prev) => (prev === projectId ? null : prev))
+    }, 2000)
+  }
+
+  useEffect(() => {
+    if (lightboxIndex === null) return
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setLightboxIndex(null)
+      if (e.key === 'ArrowLeft') {
+        setLightboxIndex((i) => (i === null ? null : (i - 1 + photos.length) % photos.length))
+      }
+      if (e.key === 'ArrowRight') {
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % photos.length))
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [lightboxIndex])
+
+  const activePhoto = lightboxIndex !== null ? photos[lightboxIndex] : null
 
   return (
     <div className="fb-page">
       <TopBar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={switchTab}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        onOpenMessenger={() => setMessengerOpen(true)}
+        onJumpToProject={handleJumpToProject}
       />
 
       <ProfileHeader
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={switchTab}
         onOpenMessenger={() => setMessengerOpen(true)}
       />
 
-      <main className="fb-main">
+      <main className="fb-main" id="fb-main-content">
         <div className="fb-tab-panel" key={activeTab}>
           {activeTab === 'posts' && (
             <div className="fb-timeline-grid">
               <ProfileSidebar
                 onSeeAllSkills={() => setActiveTab('about')}
                 onSeeAllPhotos={() => setActiveTab('photos')}
+                onSelectPhoto={(index) => setLightboxIndex(index)}
                 onSelectSkill={handleTagFilter}
               />
 
@@ -312,6 +379,9 @@ export default function App() {
                       project={project}
                       reaction={reactions[project.id] || null}
                       reactionCounts={reactionCounts[project.id] || {}}
+                      reactionsLoading={reactionsLoading}
+                      isPinned={project.id === 'seed-track'}
+                      isHighlighted={highlightedProjectId === project.id}
                       onReact={handleReact}
                       onShare={handleShare}
                       onTagClick={handleTagFilter}
@@ -345,6 +415,7 @@ export default function App() {
                   project={project}
                   reaction={reactions[project.id] || null}
                   reactionCounts={reactionCounts[project.id] || {}}
+                  reactionsLoading={reactionsLoading}
                   onReact={handleReact}
                   onShare={handleShare}
                   onTagClick={handleTagFilter}
@@ -362,11 +433,16 @@ export default function App() {
                 </button>
               </div>
               <div className="fb-photos-page-grid">
-                {photos.map((photo) => (
-                  <div className="fb-photos-page-card" key={photo.id}>
+                {photos.map((photo, index) => (
+                  <button
+                    type="button"
+                    className="fb-photos-page-card"
+                    key={photo.id}
+                    onClick={() => setLightboxIndex(index)}
+                  >
                     <img src={photo.src} alt={photo.alt} loading="lazy" />
                     <div className="fb-photos-page-label">{photo.label}</div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </section>
@@ -422,14 +498,33 @@ export default function App() {
         </div>
       </main>
 
+      {!messengerOpen && (
+        <button
+          type="button"
+          className="fb-floating-chathead"
+          aria-label="Message Ranier Teraldico"
+          title="Message Ranier"
+          onClick={() => setMessengerOpen(true)}
+        >
+          <img src={profile.avatar} alt="" />
+          <span className="fb-floating-online" aria-hidden="true" />
+          <span className="fb-floating-badge" aria-hidden="true">
+            <MessageIcon size={12} />
+          </span>
+        </button>
+      )}
+
       {messengerOpen && (
         <aside className="fb-messenger-drawer" aria-label="Message Ranier">
           <div className="fb-messenger-head">
             <div className="fb-messenger-user">
-              <img className="fb-mini-avatar" src={profile.avatar} alt="" />
+              <div className="fb-msg-avatar-wrap">
+                <img className="fb-mini-avatar" src={profile.avatar} alt="" style={{ width: 34, height: 34 }} />
+                <span className="fb-msg-online-dot" aria-hidden="true" />
+              </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: '14.5px', lineHeight: 1.2 }}>{profile.name}</div>
-                <div style={{ fontSize: '12px', color: 'var(--fb-green)' }}>Open to work</div>
+                <div style={{ fontSize: '12px', color: 'var(--fb-text-secondary)' }}>Active now</div>
               </div>
             </div>
 
@@ -447,6 +542,78 @@ export default function App() {
             <ContactForm compact idPrefix="drawer-contact" />
           </div>
         </aside>
+      )}
+
+      {activePhoto && (
+        <div
+          className="fb-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePhoto.label}
+          onClick={() => setLightboxIndex(null)}
+          onTouchStart={(e) => {
+            swipeStartXRef.current = e.touches[0]?.clientX ?? null
+          }}
+          onTouchEnd={(e) => {
+            if (swipeStartXRef.current === null) return
+            const endX = e.changedTouches[0]?.clientX
+            if (typeof endX === 'number') {
+              const delta = endX - swipeStartXRef.current
+              if (delta > 50) {
+                setLightboxIndex((i) => (i - 1 + photos.length) % photos.length)
+              } else if (delta < -50) {
+                setLightboxIndex((i) => (i + 1) % photos.length)
+              }
+            }
+            swipeStartXRef.current = null
+          }}
+        >
+          <button
+            type="button"
+            className="fb-lightbox-close"
+            aria-label="Close photo viewer"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <CloseIcon size={22} />
+          </button>
+
+          <button
+            type="button"
+            className="fb-lightbox-nav is-prev"
+            aria-label="Previous photo"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLightboxIndex((i) => (i - 1 + photos.length) % photos.length)
+            }}
+          >
+            <ChevronLeftIcon size={24} />
+          </button>
+
+          <div className="fb-lightbox-stage" onClick={(e) => e.stopPropagation()}>
+            <img src={activePhoto.src} alt={activePhoto.alt} />
+            <div className="fb-lightbox-caption">
+              <div>
+                <strong>{activePhoto.label}</strong>
+                <span>{activePhoto.alt}</span>
+              </div>
+              <span className="fb-lightbox-counter">
+                {lightboxIndex + 1} / {photos.length}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="fb-lightbox-nav is-next"
+            aria-label="Next photo"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLightboxIndex((i) => (i + 1) % photos.length)
+            }}
+          >
+            <ChevronRightIcon size={24} />
+          </button>
+        </div>
       )}
 
       {toast && (

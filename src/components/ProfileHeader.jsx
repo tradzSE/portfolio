@@ -1,6 +1,6 @@
 import { profile, projects } from '../data'
 import { DownloadIcon, MessageIcon, VerifiedIcon } from './Icons'
-import FlashlightTextReveal from './ui/flashlight-text-reveal'
+import { FlipDiskMatrix } from './ui/flip-disk-matrix'
 
 const tabs = [
   { id: 'posts', label: 'Posts', count: projects.length },
@@ -17,15 +17,7 @@ export default function ProfileHeader({ activeTab, onTabChange, onOpenMessenger 
     <section className="fb-profile-header-wrap" aria-label="Profile header">
       <div className="fb-profile-container">
         <div className="fb-cover">
-          <FlashlightTextReveal
-            text={'SOFTWARE\nENGINEER'}
-            textColor="#f8fafc"
-            ghost={0.1}
-            fontSize="clamp(2.2rem, 6vw, 4.75rem)"
-            colors={['#0b1526', '#16325c', '#0866ff']}
-            radius={0.42}
-            height="100%"
-          />
+          <FlipDiskMatrix defaultText="CODE" />
         </div>
 
         <div className="fb-identity-row">

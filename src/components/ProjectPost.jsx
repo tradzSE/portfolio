@@ -5,6 +5,7 @@ import {
   ExternalLinkIcon,
   GlobeIcon,
   MoreIcon,
+  PushPinIcon,
   ShareIcon,
   ThumbsUpIcon,
 } from './Icons'
@@ -14,6 +15,9 @@ export default function ProjectPost({
   project,
   reaction,
   reactionCounts = {},
+  reactionsLoading = false,
+  isPinned = false,
+  isHighlighted = false,
   onReact,
   onShare,
   onTagClick,
@@ -21,7 +25,10 @@ export default function ProjectPost({
 }) {
   const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen)
   const [trayOpen, setTrayOpen] = useState(false)
+  const [breakdownOpen, setBreakdownOpen] = useState(false)
+  const [imgLoaded, setImgLoaded] = useState(false)
   const reactionWrapRef = useRef(null)
+  const breakdownRef = useRef(null)
   const longPressTimerRef = useRef(null)
   const longPressTriggeredRef = useRef(false)
   const touchStartPosRef = useRef({ x: 0, y: 0 })
@@ -52,6 +59,24 @@ export default function ProjectPost({
       document.removeEventListener('keydown', handleEscape)
     }
   }, [trayOpen])
+
+  useEffect(() => {
+    if (!breakdownOpen) return
+    const handleOutside = (e) => {
+      if (breakdownRef.current && !breakdownRef.current.contains(e.target)) {
+        setBreakdownOpen(false)
+      }
+    }
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setBreakdownOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [breakdownOpen])
 
   const clearLongPress = () => {
     if (longPressTimerRef.current) {
@@ -105,7 +130,16 @@ export default function ProjectPost({
   }
 
   const MediaContent = (
-    <img src={project.image} alt={project.imageAlt} loading="lazy" />
+    <>
+      {!imgLoaded && <div className="fb-skeleton fb-skeleton-media" aria-hidden="true" />}
+      <img
+        src={project.image}
+        alt={project.imageAlt}
+        loading="lazy"
+        onLoad={() => setImgLoaded(true)}
+        style={{ opacity: imgLoaded ? 1 : 0 }}
+      />
+    </>
   )
 
   const displayBadges = topReactions.length > 0
@@ -116,24 +150,34 @@ export default function ProjectPost({
 
   const effectiveTotal = totalReactions > 0 ? totalReactions : activeReaction ? 1 : 0
 
+  const breakdownEntries = Object.entries(reactionCounts)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])
+
   return (
-    <article className="fb-card fb-post" id={`project-${project.id}`}>
+    <article
+      className={`fb-card fb-post ${isHighlighted ? 'is-highlighted' : ''}`}
+      id={`project-${project.id}`}
+    >
+      {isPinned && (
+        <div className="fb-pinned-row">
+          <PushPinIcon size={13} />
+          <span>Pinned post</span>
+        </div>
+      )}
       <header className="fb-post-header">
         <div className="fb-post-author">
           <img className="fb-composer-avatar" src={profile.avatar} alt="" />
           <div className="fb-post-author-info">
             <p className="fb-post-author-line">
-              <strong>{profile.name}</strong> {project.postVerb} <strong>{project.name}</strong>
+              <strong>{profile.name}</strong>
             </p>
             <div className="fb-post-meta">
               <span>{project.year}</span>
               <span aria-hidden="true">·</span>
-              <span>{project.category}</span>
+              <span>{project.status}</span>
               <span aria-hidden="true">·</span>
               <GlobeIcon size={13} />
-              <span className={`fb-status-pill ${project.status === 'Live' ? 'is-live' : 'is-progress'}`}>
-                {project.status}
-              </span>
             </div>
           </div>
         </div>
@@ -188,13 +232,32 @@ export default function ProjectPost({
         )}
 
         <div className="fb-preview-footer">
-          <div className="fb-preview-footer-text">
-            <div className="fb-preview-domain">{project.domain}</div>
-            <div className="fb-preview-name">{project.name} — {project.subtitle}</div>
-            <div className="fb-preview-sub">
-              {project.features.slice(0, 3).join(' · ')}
-            </div>
-          </div>
+          {project.url ? (
+            <a
+              className="fb-preview-footer-text"
+              href={project.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <div className="fb-preview-domain">{project.domain}</div>
+              <div className="fb-preview-name">{project.name}: {project.subtitle}</div>
+              <div className="fb-preview-sub">
+                {project.features.slice(0, 3).join(' · ')}
+              </div>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="fb-preview-footer-text"
+              onClick={() => setCommentsOpen((prev) => !prev)}
+            >
+              <div className="fb-preview-domain">{project.domain}</div>
+              <div className="fb-preview-name">{project.name}: {project.subtitle}</div>
+              <div className="fb-preview-sub">
+                {project.features.slice(0, 3).join(' · ')}
+              </div>
+            </button>
+          )}
 
           {project.url ? (
             <a
@@ -219,26 +282,60 @@ export default function ProjectPost({
       </div>
 
       <div className="fb-post-stats">
-        <div className="fb-reactions-summary">
-          {effectiveTotal > 0 ? (
+        <div className="fb-reactions-summary" ref={breakdownRef}>
+          {reactionsLoading ? (
+            <span className="fb-skeleton fb-skeleton-pill" aria-label="Loading reactions" />
+          ) : effectiveTotal > 0 ? (
             <>
-              <span className="fb-reaction-icons" aria-hidden="true">
-                {displayBadges.map((type) => (
-                  <span className="fb-reaction-badge-sm" key={type}>
-                    <ReactionBadge type={type} size={18} />
-                  </span>
-                ))}
-              </span>
-              <span>
-                {activeReaction
-                  ? effectiveTotal > 1
-                    ? `You and ${effectiveTotal - 1} ${effectiveTotal - 1 === 1 ? 'other' : 'others'}`
-                    : `You (${activeReaction.label})`
-                  : `${effectiveTotal}`}
-              </span>
+              <button
+                type="button"
+                className="fb-reactions-trigger"
+                onClick={() => setBreakdownOpen((prev) => !prev)}
+                aria-expanded={breakdownOpen}
+              >
+                <span className="fb-reaction-icons" aria-hidden="true">
+                  {displayBadges.map((type) => (
+                    <span className="fb-reaction-badge-sm" key={type}>
+                      <ReactionBadge type={type} size={18} />
+                    </span>
+                  ))}
+                </span>
+                <span>
+                  {activeReaction
+                    ? effectiveTotal > 1
+                      ? `You and ${effectiveTotal - 1} ${effectiveTotal - 1 === 1 ? 'other' : 'others'}`
+                      : `You (${activeReaction.label})`
+                    : `${effectiveTotal}`}
+                </span>
+              </button>
+
+              {breakdownOpen && (
+                <div className="fb-reaction-breakdown" role="dialog" aria-label="Reaction breakdown">
+                  {(breakdownEntries.length > 0
+                    ? breakdownEntries
+                    : [[activeReaction.id, 1]]
+                  ).map(([type, count]) => {
+                    const meta = REACTIONS.find((r) => r.id === type)
+                    if (!meta) return null
+                    return (
+                      <div className="fb-breakdown-row" key={type}>
+                        <ReactionBadge type={type} size={18} />
+                        <span className="fb-breakdown-label">{meta.label}</span>
+                        <span className="fb-breakdown-count">{count}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </>
           ) : (
-            <span>{project.stack.slice(0, 3).join(' · ')}</span>
+            <button
+              type="button"
+              className="fb-reactions-trigger"
+              onClick={handlePrimaryLike}
+            >
+              Be the first to react
+            </button>
           )}
         </div>
 

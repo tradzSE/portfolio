@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState } from 'react'
 import { profile } from '../data'
 import {
+  BellIcon,
   BriefcaseIcon,
   HomeIcon,
   MessageIcon,
   MoonIcon,
+  MoreIcon,
+  RocketIcon,
   SunIcon,
   UserIcon,
 } from './Icons'
@@ -15,13 +19,87 @@ const navItems = [
   { id: 'contact', label: 'Contact', icon: MessageIcon },
 ]
 
+const initialNotifications = [
+  {
+    id: 'seed-track',
+    title: 'Leading SEED-TRACK for PhilRice Genebank.',
+    time: 'Current · In Progress',
+    badgeColor: '#15803d',
+    badgeType: 'work',
+    unread: true,
+  },
+  {
+    id: 'resuma',
+    title: 'Launched Resuma: Real-time Resume Builder with PDF & DOCX export.',
+    time: 'Live · Next.js & TypeScript',
+    badgeColor: '#0866ff',
+    badgeType: 'launch',
+    unread: true,
+  },
+  {
+    id: 'kwenta',
+    title: 'Shipped Kwenta: Mobile-first GWA Calculator for PH students.',
+    time: 'Live · Next.js & Vitest',
+    badgeColor: '#0d9488',
+    badgeType: 'launch',
+    unread: true,
+  },
+  {
+    id: 'draftix',
+    title: 'Built Draftix.tech: Competitive toolkit for Valorant teams.',
+    time: 'Live · React & Supabase',
+    badgeColor: '#dc2626',
+    badgeType: 'launch',
+    unread: false,
+  },
+]
+
 export default function TopBar({
   activeTab,
   onTabChange,
   theme,
   onToggleTheme,
-  onOpenMessenger,
+  onJumpToProject,
 }) {
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifFilter, setNotifFilter] = useState('all')
+  const [notifItems, setNotifItems] = useState(initialNotifications)
+  const notifRef = useRef(null)
+
+  const unreadCount = notifItems.filter((n) => n.unread).length
+  const visibleNotifs =
+    notifFilter === 'unread' ? notifItems.filter((n) => n.unread) : notifItems
+
+  useEffect(() => {
+    if (!notifOpen) return
+    const handleOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false)
+      }
+    }
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setNotifOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [notifOpen])
+
+  const handleNotifClick = (id) => {
+    setNotifItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, unread: false } : item))
+    )
+    setNotifOpen(false)
+    onJumpToProject(id)
+  }
+
+  const markAllRead = () => {
+    setNotifItems((prev) => prev.map((item) => ({ ...item, unread: false })))
+  }
+
   return (
     <header className="fb-topbar">
       <div className="fb-topbar-left">
@@ -64,15 +142,111 @@ export default function TopBar({
       </nav>
 
       <div className="fb-topbar-right">
-        <button
-          type="button"
-          className="fb-icon-circle has-badge"
-          aria-label="Open quick message"
-          title="Message Ranier"
-          onClick={onOpenMessenger}
-        >
-          <MessageIcon size={19} />
-        </button>
+        <div className="fb-notif-wrap" ref={notifRef}>
+          <button
+            type="button"
+            className={`fb-icon-circle ${unreadCount > 0 ? 'has-notif' : ''} ${notifOpen ? 'is-open' : ''}`}
+            aria-label="Notifications"
+            aria-expanded={notifOpen}
+            title="Notifications"
+            onClick={() => setNotifOpen((prev) => !prev)}
+          >
+            <BellIcon size={19} />
+            {unreadCount > 0 && (
+              <span className="fb-notif-count" aria-hidden="true">{unreadCount}</span>
+            )}
+          </button>
+
+          {notifOpen && (
+            <div className="fb-notif-menu" role="dialog" aria-label="Notifications">
+              <div className="fb-notif-top">
+                <h2 className="fb-notif-header">Notifications</h2>
+                <button
+                  type="button"
+                  className="fb-post-menu-btn"
+                  title="Mark all as read"
+                  aria-label="Mark all notifications as read"
+                  onClick={markAllRead}
+                >
+                  <MoreIcon size={18} />
+                </button>
+              </div>
+
+              <div className="fb-notif-tabs" role="tablist" aria-label="Filter notifications">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={notifFilter === 'all'}
+                  className={`fb-filter-chip ${notifFilter === 'all' ? 'is-active' : ''}`}
+                  onClick={() => setNotifFilter('all')}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={notifFilter === 'unread'}
+                  className={`fb-filter-chip ${notifFilter === 'unread' ? 'is-active' : ''}`}
+                  onClick={() => setNotifFilter('unread')}
+                >
+                  Unread
+                </button>
+              </div>
+
+              <div className="fb-notif-section-row">
+                <span>Recent</span>
+                <button
+                  type="button"
+                  className="fb-card-link"
+                  style={{ fontSize: '13.5px', padding: '4px 6px' }}
+                  onClick={() => {
+                    setNotifOpen(false)
+                    onTabChange('projects')
+                  }}
+                >
+                  See all
+                </button>
+              </div>
+
+              <div className="fb-notif-list">
+                {visibleNotifs.length === 0 ? (
+                  <p className="fb-notif-empty">No unread notifications.</p>
+                ) : (
+                  visibleNotifs.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`fb-notif-item ${item.unread ? 'is-unread' : ''}`}
+                      onClick={() => handleNotifClick(item.id)}
+                    >
+                      <div className="fb-notif-avatar-wrap">
+                        <img className="fb-notif-avatar" src={profile.avatar} alt="" />
+                        <span
+                          className="fb-notif-type-badge"
+                          style={{ background: item.badgeColor }}
+                          aria-hidden="true"
+                        >
+                          {item.badgeType === 'work' ? (
+                            <BriefcaseIcon size={12} />
+                          ) : (
+                            <RocketIcon size={12} />
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="fb-notif-body">
+                        <div className="fb-notif-title">{item.title}</div>
+                        <div className="fb-notif-meta">{item.time}</div>
+                      </div>
+
+                      {item.unread && <span className="fb-notif-unread-dot" aria-label="Unread" />}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
