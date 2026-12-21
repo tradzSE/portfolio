@@ -56,40 +56,64 @@ export default function OverviewPage({ onNavigate }) {
       <div className="overview-block">
         <h2 className="section-title">Why hire Ranier</h2>
         <p className="section-desc" style={{ marginBottom: '20px' }}>
-          A quick summary of leadership, shipped engineering work, and role readiness.
+          Leadership, shipped engineering work, and role readiness at a glance.
         </p>
 
-        <div className="pillars-grid">
-          <div className="pillar-card">
-            <span className="pillar-icon"><BriefcaseIcon size={18} /></span>
-            <h3>Project Lead at SEED-TRACK</h3>
+        <div className="pillars-ledger">
+          <div className="pillar-cell">
+            <div className="pillar-cell-head">
+              <span className="pillar-cell-title">
+                <span className="pillar-icon"><BriefcaseIcon size={17} /></span>
+                <h3>Project Lead at SEED-TRACK</h3>
+              </span>
+              <span className="pillar-tag">Leadership</span>
+            </div>
             <p>
-              Leading requirements, sprint priorities, system architecture, and QA for the PhilRice Genebank inventory platform.
+              Owns requirements, sprint priorities, system architecture, and QA for the PhilRice Genebank inventory platform.
             </p>
+            <div className="pillar-proof">PhilRice Genebank · React · Node · GraphQL · MySQL</div>
           </div>
 
-          <div className="pillar-card">
-            <span className="pillar-icon"><RocketIcon size={18} /></span>
-            <h3>6 Shipped &amp; Active Systems</h3>
+          <div className="pillar-cell">
+            <div className="pillar-cell-head">
+              <span className="pillar-cell-title">
+                <span className="pillar-icon"><RocketIcon size={17} /></span>
+                <h3>6 Shipped &amp; Active Systems</h3>
+              </span>
+              <span className="pillar-tag">Delivery</span>
+            </div>
             <p>
-              Full-stack delivery across React, Next.js, TypeScript, Three.js, Node.js, GraphQL, MySQL, and Supabase.
+              End-to-end delivery across 3D multiplayer web apps, competitive tools, NFC profiles, and real-time document builders.
             </p>
+            <div className="pillar-proof">ServiceSure · Draftix · TappyCard · Kwenta · Resuma</div>
           </div>
 
-          <div className="pillar-card">
-            <span className="pillar-icon"><ShieldIcon size={18} /></span>
-            <h3>Security-Minded Engineering</h3>
+          <div className="pillar-cell">
+            <div className="pillar-cell-head">
+              <span className="pillar-cell-title">
+                <span className="pillar-icon"><ShieldIcon size={17} /></span>
+                <h3>Security-Minded Engineering</h3>
+              </span>
+              <span className="pillar-tag">Security</span>
+            </div>
             <p>
-              Applies OWASP fundamentals, Burp Suite testing, auth-bound RPCs, and Row-Level Security (RLS) in production builds.
+              Builds with secure defaults, applying access control, input validation, and vulnerability testing from day one.
             </p>
+            <div className="pillar-proof">OWASP · Burp Suite · Auth-bound RPCs · Supabase RLS</div>
           </div>
 
-          <div className="pillar-card">
-            <span className="pillar-icon"><GradCapIcon size={18} /></span>
-            <h3>Education &amp; Availability</h3>
+          <div className="pillar-cell">
+            <div className="pillar-cell-head">
+              <span className="pillar-cell-title">
+                <span className="pillar-icon"><GradCapIcon size={17} /></span>
+                <h3>Education &amp; Availability</h3>
+              </span>
+              <span className="pillar-tag">Readiness</span>
+            </div>
             <p>
-              {profile.education}. Open to full-time, internship, and freelance software engineering roles.
+              {profile.education}. Ready to contribute immediately to engineering teams or product builds.
             </p>
+            <div className="pillar-proof">Full-Time · Internship · Freelance · {profile.location}</div>
           </div>
         </div>
       </div>
@@ -120,18 +144,23 @@ export default function OverviewPage({ onNavigate }) {
               className="flagship-preview-card"
               onClick={() => onNavigate('projects', project.id)}
             >
-              <div className="flagship-preview-top">
-                <span className="project-role">{project.role}</span>
-                <span className="status-text">{project.status}</span>
+              <div className="flagship-preview-media">
+                <img src={project.image} alt={project.imageAlt} loading="lazy" />
               </div>
-              <h3>{project.name}</h3>
-              <p>{project.subtitle}</p>
-              <div className="stack-list">
-                {project.stack.slice(0, 4).map((tech) => (
-                  <span key={tech} className="stack-tag">
-                    {tech}
-                  </span>
-                ))}
+              <div className="flagship-preview-body">
+                <div className="flagship-preview-top">
+                  <h3>{project.name}</h3>
+                  <span className="flagship-status">{project.status}</span>
+                </div>
+                <p>{project.subtitle}</p>
+                <div className="flagship-role">{project.role}</div>
+                <div className="stack-list">
+                  {project.stack.slice(0, 4).map((tech) => (
+                    <span key={tech} className="stack-tag">
+                      {tech}
+                    </span>
+                  ))}
+                </div>
               </div>
             </button>
           ))}
