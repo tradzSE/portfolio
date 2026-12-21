@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { profile, projects } from './data'
 import Sidebar from './components/Sidebar'
 import GreetingPreloader from './components/ui/greeting-preloader'
 import OverviewPage from './components/OverviewPage'
-import ProjectsSection from './components/ProjectsSection'
-import SkillsSection from './components/SkillsSection'
-import ContactSection from './components/ContactSection'
+
+const ProjectsSection = lazy(() => import('./components/ProjectsSection'))
+const SkillsSection = lazy(() => import('./components/SkillsSection'))
+const ContactSection = lazy(() => import('./components/ContactSection'))
 
 const THEME_KEY = 'ranier-portfolio-theme'
 const VALID_PAGES = new Set(['overview', 'projects', 'skills', 'contact'])
@@ -87,15 +88,17 @@ export default function App() {
 
       <div className="app-main">
         <main className="page-container">
-          {activePage === 'overview' && <OverviewPage onNavigate={navigateTo} />}
-          {activePage === 'projects' && (
-            <ProjectsSection
-              selectedId={selectedProjectId}
-              onSelectProject={handleSelectProject}
-            />
-          )}
-          {activePage === 'skills' && <SkillsSection />}
-          {activePage === 'contact' && <ContactSection />}
+          <Suspense fallback={null}>
+            {activePage === 'overview' && <OverviewPage onNavigate={navigateTo} />}
+            {activePage === 'projects' && (
+              <ProjectsSection
+                selectedId={selectedProjectId}
+                onSelectProject={handleSelectProject}
+              />
+            )}
+            {activePage === 'skills' && <SkillsSection />}
+            {activePage === 'contact' && <ContactSection />}
+          </Suspense>
         </main>
 
         <footer className="site-footer">

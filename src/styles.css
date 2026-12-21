@@ -3,8 +3,8 @@
   --surface: #ffffff;
   --surface-muted: #f2f2f2;
   --ink: #0a0a0a;
-  --ink-secondary: #404040;
-  --ink-muted: #666666;
+  --ink-secondary: #1f1f1f;
+  --ink-muted: #2e2e2e;
   --border: #e4e4e4;
   --border-strong: #c4c4c4;
   --accent: #0a0a0a;
@@ -34,8 +34,8 @@
   --surface: #121212;
   --surface-muted: #1b1b1b;
   --ink: #fafafa;
-  --ink-secondary: #b8b8b8;
-  --ink-muted: #858585;
+  --ink-secondary: #e5e5e5;
+  --ink-muted: #cccccc;
   --border: #262626;
   --border-strong: #3d3d3d;
   --accent: #fafafa;
@@ -483,6 +483,143 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+.overview-hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+}
+
+.overview-hero-copy {
+  min-width: 0;
+}
+
+.overview-hero-visual {
+  min-width: 0;
+  width: 100%;
+}
+
+.geo-globe-pure {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin-left: auto;
+  aspect-ratio: 16 / 11;
+  min-height: 220px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.geo-globe-pure.is-dragging {
+  cursor: grabbing;
+}
+
+.geo-globe-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.geo-markers-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.geo-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  transition: opacity 0.15s ease;
+}
+
+.geo-marker-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.geo-marker:hover .geo-marker-ring,
+.geo-marker.is-selected .geo-marker-ring {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--hover-accent);
+}
+
+.geo-marker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  transition: background-color 0.2s ease;
+}
+
+.geo-marker:hover .geo-marker-dot,
+.geo-marker.is-selected .geo-marker-dot {
+  background: var(--hover-accent);
+}
+
+.geo-chip-float {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  box-shadow: var(--shadow-md);
+  transition: opacity 0.15s ease;
+}
+
+.geo-chip-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.geo-chip-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+}
+
+.geo-chip-stats {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.geo-chip-stats strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .pillars-ledger {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -501,7 +638,6 @@ button {
   gap: 12px;
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border);
-  transition: background-color 0.15s ease;
 }
 
 .pillar-cell:nth-child(2n) {
@@ -510,10 +646,6 @@ button {
 
 .pillar-cell:nth-last-child(-n + 2) {
   border-bottom: none;
-}
-
-.pillar-cell:hover {
-  background: color-mix(in srgb, var(--surface-muted) 55%, transparent);
 }
 
 .pillar-cell-head {
@@ -544,11 +676,6 @@ button {
   justify-content: center;
   flex-shrink: 0;
   color: var(--ink);
-  transition: color 0.15s ease;
-}
-
-.pillar-cell:hover .pillar-icon {
-  color: var(--hover-accent);
 }
 
 .pillar-tag {
@@ -559,11 +686,6 @@ button {
   letter-spacing: 0.06em;
   color: var(--ink);
   flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-
-.pillar-cell:hover .pillar-tag {
-  color: var(--hover-accent);
 }
 
 .pillar-cell p {
@@ -575,8 +697,9 @@ button {
 
 .pillar-proof {
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
   padding-top: 10px;
   border-top: 1px dashed var(--border);
 }
@@ -773,6 +896,7 @@ button {
   line-height: 1.07;
   letter-spacing: -0.032em;
   text-wrap: balance;
+  max-width: 22ch;
 }
 
 .hero-lead {
@@ -927,7 +1051,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
   margin-bottom: 32px;
 }
@@ -1003,6 +1127,8 @@ button {
 }
 
 .rolling-list {
+  position: sticky;
+  top: 32px;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1104,14 +1230,19 @@ button {
   color: var(--ink-secondary);
 }
 
+.rolling-item:hover {
+  z-index: 30;
+}
+
 .rolling-image-reveal {
   pointer-events: none;
   position: absolute;
   right: 8px;
   top: 50%;
-  z-index: 20;
-  width: 148px;
-  height: 92px;
+  z-index: 30;
+  width: 118px;
+  height: 66px;
+  background: var(--surface);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   overflow: hidden;
@@ -1246,9 +1377,9 @@ button {
   font-size: 12px;
   padding: 4px 9px;
   border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  color: var(--ink-secondary);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
 }
 
 .detail-col {
@@ -1567,14 +1698,28 @@ button {
     padding: 24px 16px;
   }
 
-  .contact-grid {
+  .contact-grid,
+  .overview-hero-grid {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+
+  .overview-hero-visual {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .geo-globe-pure {
+    margin-left: 0;
   }
 
   .projects-workbench {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .rolling-list {
+    position: static;
   }
 
   .skill-row {
@@ -1644,6 +1789,11 @@ button {
 }
 
 @media (max-width: 480px) {
+  .geo-globe-pure {
+    aspect-ratio: 1 / 1;
+    min-height: 240px;
+  }
+
   .hero-ctas {
     flex-direction: column;
   }

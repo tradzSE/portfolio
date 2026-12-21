@@ -68,6 +68,8 @@ function DynamicText({ onComplete, greetingList, intervalMs = 450 }) {
   )
 }
 
+const PRELOADER_SESSION_KEY = 'ranier-preloader-seen'
+
 export default function GreetingPreloader({
   greetings,
   intervalMs = 450,
@@ -77,7 +79,11 @@ export default function GreetingPreloader({
   const [done, setDone] = useState(() => {
     if (typeof window === 'undefined') return true
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true
-    return false
+    try {
+      return sessionStorage.getItem(PRELOADER_SESSION_KEY) === '1'
+    } catch {
+      return false
+    }
   })
 
   useEffect(() => {
@@ -87,6 +93,12 @@ export default function GreetingPreloader({
   }, [done])
 
   const handleComplete = () => {
+    try {
+      sessionStorage.setItem(PRELOADER_SESSION_KEY, '1')
+    } catch {
+      // Ignore storage errors in restricted browsing modes.
+    }
+
     const overlay = overlayRef.current
     if (!overlay) {
       setDone(true)

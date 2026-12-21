@@ -1,4 +1,5 @@
 import { profile, projects } from '../data'
+import { GeoGlobe } from './ui/geo-globe'
 import {
   BriefcaseIcon,
   ChevronRightIcon,
@@ -17,39 +18,47 @@ export default function OverviewPage({ onNavigate }) {
   return (
     <section className="page-section">
       <div className="overview-hero">
-        <h1 className="hero-title">
-          Software engineer building practical web products &amp; operational systems.
-        </h1>
-        <p className="hero-lead">
-          I turn complex workflows into fast, maintainable software, from 3D multiplayer classrooms to agricultural inventory platforms, with a strong focus on web security.
-        </p>
+        <div className="overview-hero-grid">
+          <div className="overview-hero-copy">
+            <h1 className="hero-title">
+              Software engineer building practical web products &amp; operational systems.
+            </h1>
+            <p className="hero-lead">
+              I turn complex workflows into fast, maintainable software, from 3D multiplayer classrooms to agricultural inventory platforms, with a strong focus on web security.
+            </p>
 
-        <div className="hero-ctas">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate('projects')}
-          >
-            <RocketIcon size={16} />
-            <span>Explore Projects (6)</span>
-          </button>
-          <a
-            className="btn"
-            href={profile.resumeUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <DownloadIcon size={16} />
-            <span>Download Resume (PDF)</span>
-          </a>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => onNavigate('contact')}
-          >
-            <MailIcon size={16} />
-            <span>Get in Touch</span>
-          </button>
+            <div className="hero-ctas">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onNavigate('projects')}
+              >
+                <RocketIcon size={16} />
+                <span>Explore Projects (6)</span>
+              </button>
+              <a
+                className="btn"
+                href={profile.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <DownloadIcon size={16} />
+                <span>Download Resume (PDF)</span>
+              </a>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => onNavigate('contact')}
+              >
+                <MailIcon size={16} />
+                <span>Get in Touch</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="overview-hero-visual">
+            <GeoGlobe />
+          </div>
         </div>
       </div>
 
@@ -71,7 +80,7 @@ export default function OverviewPage({ onNavigate }) {
             <p>
               Owns requirements, sprint priorities, system architecture, and QA for the PhilRice Genebank inventory platform.
             </p>
-            <div className="pillar-proof">PhilRice Genebank · React · Node · GraphQL · MySQL</div>
+            <div className="pillar-proof">PhilRice Genebank | React | Node | GraphQL | MySQL</div>
           </div>
 
           <div className="pillar-cell">
@@ -85,7 +94,7 @@ export default function OverviewPage({ onNavigate }) {
             <p>
               End-to-end delivery across 3D multiplayer web apps, competitive tools, NFC profiles, and real-time document builders.
             </p>
-            <div className="pillar-proof">ServiceSure · Draftix · TappyCard · Kwenta · Resuma</div>
+            <div className="pillar-proof">ServiceSure | Draftix | TappyCard | Kwenta | Resuma</div>
           </div>
 
           <div className="pillar-cell">
@@ -99,7 +108,7 @@ export default function OverviewPage({ onNavigate }) {
             <p>
               Builds with secure defaults, applying access control, input validation, and vulnerability testing from day one.
             </p>
-            <div className="pillar-proof">OWASP · Burp Suite · Auth-bound RPCs · Supabase RLS</div>
+            <div className="pillar-proof">OWASP | Burp Suite | Auth-bound RPCs | Supabase RLS</div>
           </div>
 
           <div className="pillar-cell">
@@ -113,7 +122,7 @@ export default function OverviewPage({ onNavigate }) {
             <p>
               {profile.education}. Ready to contribute immediately to engineering teams or product builds.
             </p>
-            <div className="pillar-proof">Full-Time · Internship · Freelance · {profile.location}</div>
+            <div className="pillar-proof">Full-Time | Internship | Freelance | {profile.location}</div>
           </div>
         </div>
       </div>
