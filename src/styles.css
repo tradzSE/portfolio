@@ -497,127 +497,37 @@ button {
 .overview-hero-visual {
   min-width: 0;
   width: 100%;
-}
-
-.geo-globe-pure {
-  position: relative;
-  width: 100%;
   max-width: 560px;
   margin-left: auto;
-  aspect-ratio: 16 / 11;
-  min-height: 220px;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
 }
 
-.geo-globe-pure.is-dragging {
-  cursor: grabbing;
+.cobe-globe-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  margin-left: auto;
 }
 
-.geo-globe-canvas {
+.cobe-globe-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  cursor: grab;
+  touch-action: none;
+  contain: layout paint size;
 }
 
-.geo-markers-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.geo-marker {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 24px;
-  height: 24px;
+.cobe-globe-fallback {
   display: grid;
   place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  padding: 0;
-  transition: opacity 0.15s ease;
-}
-
-.geo-marker-ring {
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid var(--ink);
-  opacity: 0;
-  transform: scale(0.75);
-  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.geo-marker:hover .geo-marker-ring,
-.geo-marker.is-selected .geo-marker-ring {
-  opacity: 1;
-  transform: scale(1);
-  border-color: var(--hover-accent);
-}
-
-.geo-marker-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 1.5px var(--surface);
-  transition: background-color 0.2s ease;
-}
-
-.geo-marker:hover .geo-marker-dot,
-.geo-marker.is-selected .geo-marker-dot {
-  background: var(--hover-accent);
-}
-
-.geo-chip-float {
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 9px;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.3;
-  white-space: nowrap;
-  opacity: 0;
-  box-shadow: var(--shadow-md);
-  transition: opacity 0.15s ease;
-}
-
-.geo-chip-label {
-  font-family: var(--font-display);
-  font-weight: 600;
-}
-
-.geo-chip-sep {
-  width: 1px;
-  height: 12px;
-  background: var(--border);
-}
-
-.geo-chip-stats {
+  border-radius: var(--radius-lg);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.geo-chip-stats strong {
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .pillars-ledger {
@@ -1705,12 +1615,7 @@ button {
   }
 
   .overview-hero-visual {
-    max-width: 520px;
-    margin: 0 auto;
-  }
-
-  .geo-globe-pure {
-    margin-left: 0;
+    display: none;
   }
 
   .projects-workbench {
@@ -1789,11 +1694,6 @@ button {
 }
 
 @media (max-width: 480px) {
-  .geo-globe-pure {
-    aspect-ratio: 1 / 1;
-    min-height: 240px;
-  }
-
   .hero-ctas {
     flex-direction: column;
   }

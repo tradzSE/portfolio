@@ -1,5 +1,5 @@
 import { profile, projects } from '../data'
-import { GeoGlobe } from './ui/geo-globe'
+import { Globe } from './ui/globe'
 import {
   BriefcaseIcon,
   ChevronRightIcon,
@@ -57,7 +57,7 @@ export default function OverviewPage({ onNavigate }) {
           </div>
 
           <div className="overview-hero-visual">
-            <GeoGlobe />
+            <Globe />
           </div>
         </div>
       </div>
