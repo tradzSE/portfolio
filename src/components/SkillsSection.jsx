@@ -66,6 +66,7 @@ export default function SkillsSection() {
           <button
             type="button"
             className={`filter-pill ${onlyProven ? 'is-active' : ''}`}
+            aria-pressed={onlyProven}
             onClick={() => setOnlyProven((prev) => !prev)}
           >
             Used in Projects

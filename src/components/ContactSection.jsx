@@ -36,6 +36,10 @@ export default function ContactSection() {
               </button>
             </div>
 
+            <div className="pillar-proof" style={{ paddingTop: '10px' }}>
+              {profile.availability} | {profile.location}
+            </div>
+
             <div className="hero-links" style={{ paddingTop: '4px' }}>
               <a className="text-link" href={profile.resumeUrl} target="_blank" rel="noreferrer">
                 <DownloadIcon size={15} />

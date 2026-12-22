@@ -44,7 +44,7 @@ export const projects = [
     year: '2026',
     status: 'Live',
     postVerb: 'built',
-    domain: 'GITHUB.COM/TRADZSE/SERVICESURE',
+    domain: 'SERVICE-SURE.VERCEL.APP',
     accent: '#1d4ed8',
     image: '/projects/servicesure.jpg',
     imageAlt: 'ServiceSure 3D Civil Service Exam classroom preview',
@@ -63,7 +63,8 @@ export const projects = [
     outcome: 'Live open-source 3D multiplayer CSE reviewer supporting solo study, timed mock exams, progress history, and live 6-seat rooms.',
     features: ['3D Examination Classroom', '6-Seat Live Multiplayer Rooms', '360° Head-Tracking & Room Chat', '18 Customizable 3D Characters', 'Study & Timed Mock Modes', 'Source-Cited CSE Questions', 'Saved Items & Progress History', 'Supabase Auth & RLS'],
     stack: ['Next.js', 'React', 'TypeScript', 'Three.js', 'Supabase', 'Tailwind CSS', 'Vitest'],
-    url: 'https://github.com/tradzSE/ServiceSure',
+    url: 'https://service-sure.vercel.app/',
+    repoUrl: 'https://github.com/tradzSE/ServiceSure',
   },
   {
     id: 'seed-track',

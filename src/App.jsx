@@ -12,6 +12,13 @@ const THEME_KEY = 'ranier-portfolio-theme'
 const VALID_PAGES = new Set(['overview', 'projects', 'skills', 'contact'])
 const VALID_PROJECT_IDS = new Set(projects.map((p) => p.id))
 
+const PAGE_TITLES = {
+  overview: 'Ranier Teraldico | Software Engineer Portfolio',
+  projects: 'Projects | Ranier Teraldico',
+  skills: 'Skills | Ranier Teraldico',
+  contact: 'Contact | Ranier Teraldico',
+}
+
 function parseHash() {
   const raw = window.location.hash.replace(/^#/, '').toLowerCase()
   const [pagePart, subPart] = raw.split('/')
@@ -38,6 +45,17 @@ export default function App() {
       metaTheme.setAttribute('content', theme === 'dark' ? '#0a0a0a' : '#fafafa')
     }
   }, [theme])
+
+  useEffect(() => {
+    if (activePage === 'projects') {
+      const activeProject = projects.find((p) => p.id === selectedProjectId)
+      document.title = activeProject
+        ? `${activeProject.name} | Projects | Ranier Teraldico`
+        : PAGE_TITLES.projects
+      return
+    }
+    document.title = PAGE_TITLES[activePage] || PAGE_TITLES.overview
+  }, [activePage, selectedProjectId])
 
   useEffect(() => {
     const onHashChange = () => {
@@ -104,7 +122,7 @@ export default function App() {
         <footer className="site-footer">
           <div className="page-container footer-inner">
             <span>
-              {profile.name} · {profile.role} · {profile.location}
+              {profile.name} | {profile.role} | {profile.location}
             </span>
             <span>{profile.websiteLabel}</span>
           </div>

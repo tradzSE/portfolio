@@ -1,5 +1,9 @@
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { profile, projects } from '../data'
-import { Globe } from './ui/globe'
+
+const Globe = lazy(() =>
+  import('./ui/globe').then((mod) => ({ default: mod.Globe })),
+)
 import {
   BriefcaseIcon,
   ChevronRightIcon,
@@ -14,6 +18,16 @@ const FLAGSHIP_IDS = ['servicesure', 'seed-track']
 
 export default function OverviewPage({ onNavigate }) {
   const flagshipProjects = projects.filter((p) => FLAGSHIP_IDS.includes(p.id))
+  const [isDesktop, setIsDesktop] = useState(
+    () => !window.matchMedia('(max-width: 960px)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 960px)')
+    const onChange = (e) => setIsDesktop(!e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   return (
     <section className="page-section">
@@ -56,9 +70,13 @@ export default function OverviewPage({ onNavigate }) {
             </div>
           </div>
 
-          <div className="overview-hero-visual">
-            <Globe />
-          </div>
+          {isDesktop && (
+            <div className="overview-hero-visual">
+              <Suspense fallback={null}>
+                <Globe />
+              </Suspense>
+            </div>
+          )}
         </div>
       </div>
 
@@ -154,7 +172,7 @@ export default function OverviewPage({ onNavigate }) {
               onClick={() => onNavigate('projects', project.id)}
             >
               <div className="flagship-preview-media">
-                <img src={project.image} alt={project.imageAlt} loading="lazy" />
+                <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
               </div>
               <div className="flagship-preview-body">
                 <div className="flagship-preview-top">

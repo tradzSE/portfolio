@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
+import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
 const defaultGreetings = [
@@ -18,13 +17,13 @@ function DynamicText({ onComplete, greetingList, intervalMs = 450 }) {
   const [isAnimating, setIsAnimating] = useState(true)
 
   useEffect(() => {
-    if (!isAnimating) return
+    if (!isAnimating) return undefined
 
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       setCurrentIndex((prevIndex) => {
         const nextIndex = prevIndex + 1
         if (nextIndex >= greetings.length) {
-          clearInterval(interval)
+          window.clearInterval(interval)
           setIsAnimating(false)
           if (onComplete) onComplete()
           return prevIndex
@@ -33,7 +32,7 @@ function DynamicText({ onComplete, greetingList, intervalMs = 450 }) {
       })
     }, intervalMs)
 
-    return () => clearInterval(interval)
+    return () => window.clearInterval(interval)
   }, [isAnimating, greetings, onComplete, intervalMs])
 
   return (
@@ -75,57 +74,59 @@ export default function GreetingPreloader({
   intervalMs = 450,
   fullPage = true,
 }) {
-  const overlayRef = useRef(null)
-  const [done, setDone] = useState(() => {
-    if (typeof window === 'undefined') return true
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true
-    try {
-      return sessionStorage.getItem(PRELOADER_SESSION_KEY) === '1'
-    } catch {
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return false
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       return false
+    }
+    try {
+      return sessionStorage.getItem(PRELOADER_SESSION_KEY) !== '1'
+    } catch {
+      return true
     }
   })
 
-  useEffect(() => {
-    const overlay = overlayRef.current
-    if (!overlay || done) return
-    gsap.set(overlay, { y: 0 })
-  }, [done])
-
-  const handleComplete = () => {
+  const dismiss = useCallback(() => {
     try {
       sessionStorage.setItem(PRELOADER_SESSION_KEY, '1')
     } catch {
       // Ignore storage errors in restricted browsing modes.
     }
+    setVisible(false)
+  }, [])
 
-    const overlay = overlayRef.current
-    if (!overlay) {
-      setDone(true)
-      return
+  useEffect(() => {
+    if (!visible) return undefined
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') dismiss()
     }
-
-    gsap.to(overlay, {
-      yPercent: -110,
-      duration: 0.95,
-      delay: 0.25,
-      ease: 'power2.out',
-      onComplete: () => setDone(true),
-    })
-  }
-
-  if (done) return null
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [visible, dismiss])
 
   return (
-    <div
-      ref={overlayRef}
-      className={fullPage ? 'preloader-overlay is-full' : 'preloader-overlay'}
-    >
-      <DynamicText
-        onComplete={handleComplete}
-        greetingList={greetings}
-        intervalMs={intervalMs}
-      />
-    </div>
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          className={fullPage ? 'preloader-overlay is-full' : 'preloader-overlay'}
+          initial={{ y: 0 }}
+          exit={{ y: '-105%' }}
+          transition={{ duration: 0.72, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          onClick={dismiss}
+          role="button"
+          tabIndex={0}
+          aria-label="Skip intro greeting"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') dismiss()
+          }}
+        >
+          <DynamicText
+            onComplete={dismiss}
+            greetingList={greetings}
+            intervalMs={intervalMs}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

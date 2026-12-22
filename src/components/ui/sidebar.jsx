@@ -68,7 +68,6 @@ export function DesktopSidebar({ className = '', children, ...props }) {
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        aria-label="Primary navigation"
         {...props}
       >
         <motion.div

@@ -4,23 +4,28 @@ import { projects } from '../data'
 import { ExternalLinkIcon } from './Icons'
 import { RollingTextList } from './ui/rolling-list'
 
+function matchesCategory(project, categoryId) {
+  if (categoryId === 'live') return project.status === 'Live'
+  if (categoryId === 'lead') return project.role.toLowerCase().includes('lead')
+  if (categoryId === '3d') return project.stack.some((s) => s.toLowerCase().includes('three'))
+  return true
+}
+
 const categories = [
-  { id: 'all', label: 'All (6)' },
+  { id: 'all', label: 'All' },
   { id: 'live', label: 'Live Products' },
   { id: 'lead', label: 'Leadership' },
   { id: '3d', label: '3D & Realtime' },
-]
+].map((cat) => ({
+  ...cat,
+  count: projects.filter((p) => matchesCategory(p, cat.id)).length,
+}))
 
 export default function ProjectsSection({ selectedId, onSelectProject }) {
   const [filter, setFilter] = useState('all')
 
   const filteredProjects = useMemo(() => {
-    return projects.filter((project) => {
-      if (filter === 'live') return project.status === 'Live'
-      if (filter === 'lead') return project.role.toLowerCase().includes('lead')
-      if (filter === '3d') return project.stack.some((s) => s.toLowerCase().includes('three'))
-      return true
-    })
+    return projects.filter((project) => matchesCategory(project, filter))
   }, [filter])
 
   useEffect(() => {
@@ -48,9 +53,10 @@ export default function ProjectsSection({ selectedId, onSelectProject }) {
               key={cat.id}
               type="button"
               className={`filter-pill ${filter === cat.id ? 'is-active' : ''}`}
+              aria-pressed={filter === cat.id}
               onClick={() => setFilter(cat.id)}
             >
-              {cat.label}
+              {cat.label} ({cat.count})
             </button>
           ))}
         </div>
@@ -75,7 +81,7 @@ export default function ProjectsSection({ selectedId, onSelectProject }) {
             <motion.article
               key={activeProject.id}
               className="project-spotlight"
-              role="tabpanel"
+              aria-label={activeProject.name}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
@@ -83,22 +89,41 @@ export default function ProjectsSection({ selectedId, onSelectProject }) {
             >
               <div className="spotlight-hero">
                 <div className="spotlight-media">
-                  <img src={activeProject.image} alt={activeProject.imageAlt} />
+                  <img src={activeProject.image} alt={activeProject.imageAlt} decoding="async" />
                 </div>
 
                 <div className="spotlight-summary">
                   <div className="project-meta-row">
                     <h2 className="project-title" style={{ margin: 0 }}>{activeProject.name}</h2>
-                    {activeProject.url && (
-                      <a
-                        className="btn btn-primary btn-sm"
-                        href={activeProject.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <span>Visit live project</span>
-                        <ExternalLinkIcon size={14} />
-                      </a>
+                    {(activeProject.repoUrl || activeProject.url) && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {activeProject.repoUrl && (
+                          <a
+                            className="btn btn-sm"
+                            href={activeProject.repoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <span>View on GitHub</span>
+                            <ExternalLinkIcon size={14} />
+                          </a>
+                        )}
+                        {activeProject.url && (
+                          <a
+                            className="btn btn-primary btn-sm"
+                            href={activeProject.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <span>
+                              {activeProject.url.includes('github.com')
+                                ? 'View on GitHub'
+                                : 'Visit live project'}
+                            </span>
+                            <ExternalLinkIcon size={14} />
+                          </a>
+                        )}
+                      </div>
                     )}
                   </div>
 

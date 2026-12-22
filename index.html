@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#fafafa" />
+    <script>try{var t=localStorage.getItem('ranier-portfolio-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#0a0a0a':'#fafafa')}}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -37,6 +38,17 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:0 24px;font-family:system-ui,sans-serif;line-height:1.6;color:#0a0a0a;">
+        <h1>Ranier Teraldico | Software Engineer</h1>
+        <p>Software engineer from Central Luzon State University building practical web products, 3D multiplayer classrooms (ServiceSure), and operational inventory platforms (SEED-TRACK).</p>
+        <p>
+          <a href="/resume.pdf">Resume (PDF)</a> |
+          <a href="https://github.com/tradzSE">GitHub</a> |
+          <a href="https://www.linkedin.com/in/ranierteraldico/">LinkedIn</a>
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
